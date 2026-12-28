@@ -1,6 +1,6 @@
 # CopyFront 1.3 · Express 5, Node.js, PostgreSQL dan Vercel
 
-Aplikasi satu toko dengan satu akses admin. Frontend HTML, CSS dan JavaScript murni berada di `public/` (`pages/`, `css/`, `js/`, `assets/`, `vendor/`). Backend Express 5 memakai REST API modular di `src/` (`app.js`, `server.js`, `middleware/`, `routes/`) dengan lapisan database di `database/` (`db.js`, `store.js`, `schema.sql`) dan entry point Vercel di `api/index.js`. Mendukung CRUD penuh (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) untuk produk, stok, pengeluaran, transaksi, dan pengaturan toko. Hanya server yang mengakses PostgreSQL melalui `pg`. Tidak ada kredensial bawaan.
+Aplikasi satu toko dengan satu akses admin. Frontend HTML, CSS dan JavaScript murni berada di `public/` (`pages/`, `css/`, `js/`, `assets/`, `vendor/`). Backend Express 5 memakai REST API modular di `src/` (`app.js`, `server.js`, `middleware/`, `routes/`) dengan lapisan database di `database/` (`db.js`, `store.js`, `schema.sql`) dan entry point Vercel di `api/index.js`. Mendukung CRUD penuh (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), kategori produk + pencegahan duplikat, batas stok minimum & peringatan stok menipis/habis, pengurangan stok otomatis saat penjualan, riwayat restock + pembatalan transaksi/restock dengan pengembalian stok otomatis, serta laporan inventaris, penjualan, dan arus kas. Hanya server yang mengakses PostgreSQL melalui `pg`. Tidak ada kredensial bawaan.
 
 ## Beranda dan akses toko
 
@@ -35,7 +35,7 @@ Tombol **Masuk** membuka `/toko.html`. Tanpa sesi aktif, halaman menampilkan for
 | `public/vendor/` | Library lokal (`icons.js`, `three.min.js`) |
 | `src/app.js`, `src/server.js` | Aplikasi Express 5 utama dan server lokal (`localhost`) |
 | `src/middleware/security.js` | Security headers, proteksi CSRF/JSON dan autentikasi sesi cookie |
-| `src/routes/*.js` | Router REST API (`auth`, `shop`, `products`, `stock`, `expenses`, `sales`) |
+| `src/routes/*.js` | Router REST API (`auth`, `shop`, `products`, `stock`, `restocks`, `expenses`, `sales`, `reports`) |
 | `database/db.js`, `database/store.js`, `database/schema.sql` | Pool koneksi PostgreSQL, operasi CRUD SQL, dan skema tabel |
 | `api/index.js` | Entry point Vercel Serverless Functions |
 | `tests/express.test.js` | Tes otomatis Express REST API dan verifikasi aset lokal |
@@ -70,8 +70,8 @@ Jika Anda sudah menjalankan versi sebelumnya, gunakan folder proyek baru secara 
 
 - Buka beranda, pilih **Masuk**, lalu gunakan kata sandi admin. Dashboard baru menunjukkan transaksi nol.
 - Atur nama toko di Pengaturan. Sesuaikan harga dan unggah foto sendiri melalui Produk & Harga.
-- Pada branch percobaan, pilih Fotokopi A4, masukkan 10 lembar dan periksa total Rp3.000 jika harga belum diubah. Pilih Bayar, Masukkan ke antrean, lalu Konfirmasi lunas.
-- Muat ulang dan periksa Pesanan serta Transaksi. Buka transaksi untuk mencetak nota dan mengubah status. Uji Keluar. Untuk menghentikan seluruh sesi, ubah kata sandi di Vercel dan deploy ulang.
+- Pada branch percobaan, pilih Fotokopi A4, masukkan 10 lembar dan periksa total Rp3.000 jika harga belum diubah. Pilih Bayar lalu Konfirmasi lunas.
+- Muat ulang dan periksa Riwayat Transaksi. Buka transaksi untuk mencetak nota, membatalkan transaksi, atau menghapus data. Uji Keluar. Untuk menghentikan seluruh sesi, ubah kata sandi di Vercel dan deploy ulang.
 - Jika tidak dapat masuk, cek kedua variabel, branch dan tabel di Neon, lalu log fungsi di Vercel. Hindari membagikan URL database di tangkapan layar.
 
 ## Menjalankan proyek di komputer untuk pengembangan

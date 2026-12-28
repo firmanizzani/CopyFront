@@ -7,6 +7,7 @@ const {
   getSale,
   createSale,
   updateSaleStatus,
+  cancelSale,
   deleteSale,
 } = require("../../database/store");
 const {
@@ -22,7 +23,13 @@ router
   .route("/")
   .get(requireAuth, async (req, res) => {
     const after = parseAfter(req.query.after);
-    const items = await withClient((c) => listSales(c, after));
+    const items = await withClient((c) =>
+      listSales(c, {
+        after,
+        state: typeof req.query.state === "string" ? req.query.state : "",
+        q: typeof req.query.q === "string" ? req.query.q : "",
+      }),
+    );
     return res.json(items);
   })
   .post(...jsonPayload, requireAuth, async (req, res) => {
@@ -32,6 +39,17 @@ router
     return res.status(created ? 201 : 200).json(row);
   })
   .all(methodNotAllowed("GET, POST"));
+
+router
+  .route("/:id/cancel")
+  .patch(...jsonPayload, requireAuth, async (req, res) => {
+    const id = parseId(req.params.id);
+    const item = await withClient((c) => cancelSale(c, id, req.body), {
+      tx: true,
+    });
+    return res.json(item);
+  })
+  .all(methodNotAllowed("PATCH"));
 
 router
   .route("/:id")

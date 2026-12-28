@@ -85,12 +85,27 @@ aside small {
 }
 aside button {
   width: 100%;
-  display: block;
+  display: flex;
+  align-items: center;
   text-align: left;
   color: #526a80;
   border: none;
-  padding: 13px;
+  padding: 12px 13px;
   margin-bottom: 4px;
+}
+.navbadge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #20466c;
+  color: #7ee9dc;
+}
+.navbadge.warn {
+  background: #5c3a06;
+  color: #ffd07a;
+  border: 0;
 }
 aside svg {
   margin-right: 13px;
@@ -116,6 +131,53 @@ aside svg {
   background: #fee4e2;
   color: #912018;
   border-color: #fda29b;
+}
+.warn {
+  color: #9a5b00;
+  border-color: #f6d59f;
+  background: #fff8eb;
+}
+.warn:hover {
+  background: #ffefc9;
+  color: #7a4600;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.toolbar input {
+  flex: 1 1 180px;
+}
+.toolbar select {
+  flex: 0 1 180px;
+}
+.alertbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff8eb;
+  border: 1px solid #f6d59f;
+  color: #7a4600;
+  padding: 13px 16px;
+  border-radius: 14px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.alertbar button {
+  margin-left: auto;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.products button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.muted {
+  text-decoration: line-through;
+  opacity: 0.65;
 }
 header,
 main {

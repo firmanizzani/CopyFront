@@ -22,7 +22,14 @@ router
   .route("/")
   .get(requireAuth, async (req, res) => {
     const after = parseAfter(req.query.after);
-    const items = await withClient((c) => listProducts(c, after));
+    const items = await withClient((c) =>
+      listProducts(c, {
+        after,
+        q: typeof req.query.q === "string" ? req.query.q : "",
+        category:
+          typeof req.query.category === "string" ? req.query.category : "",
+      }),
+    );
     return res.json(items);
   })
   .post(...jsonPayload, requireAuth, async (req, res) => {

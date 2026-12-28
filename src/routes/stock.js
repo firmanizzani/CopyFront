@@ -18,9 +18,22 @@ const {
 const router = express.Router();
 
 router
+  .route("/low")
+  .get(requireAuth, async (req, res) => {
+    const items = await withClient((c) => listStock(c, { status: "alert" }));
+    return res.json(items);
+  })
+  .all(methodNotAllowed("GET"));
+
+router
   .route("/")
   .get(requireAuth, async (req, res) => {
-    const items = await withClient((c) => listStock(c));
+    const items = await withClient((c) =>
+      listStock(c, {
+        status: typeof req.query.status === "string" ? req.query.status : "",
+        q: typeof req.query.q === "string" ? req.query.q : "",
+      }),
+    );
     return res.json(items);
   })
   .post(...jsonPayload, requireAuth, async (req, res) => {

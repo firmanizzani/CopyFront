@@ -32,13 +32,29 @@ function parseOptionalVersion(raw, max = 999999999) {
   return n;
 }
 
-function parseName(raw) {
-  const name = typeof raw === "string" ? raw.trim() : "";
+function parseName(raw, label = "Nama") {
+  const name = typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "";
   check(
     name.length > 0 && name.length <= 120,
-    "Nama wajib diisi, maksimal 120 karakter.",
+    `${label} wajib diisi, maksimal 120 karakter.`,
   );
   return name;
+}
+
+function parseCategory(raw) {
+  if (raw === undefined || raw === null || raw === "") return "Layanan";
+  const category = typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "";
+  check(
+    category.length > 0 && category.length <= 60,
+    "Kategori maksimal 60 karakter.",
+  );
+  return category;
+}
+
+function parseNote(raw, max = 300) {
+  if (raw === undefined || raw === null) return "";
+  check(typeof raw === "string" && raw.trim().length <= max, `Catatan maksimal ${max} karakter.`);
+  return raw.trim();
 }
 
 function parsePic(raw) {
@@ -59,6 +75,11 @@ function parseRef(raw) {
   return raw;
 }
 
+function parseOptionalStockId(raw) {
+  if (raw === undefined || raw === null || raw === "") return null;
+  return parseId(raw);
+}
+
 async function assertChanged(c, table, id, r, hasVersion) {
   if (r.rowCount) return r.rows[0];
   if (hasVersion) {
@@ -68,6 +89,25 @@ async function assertChanged(c, table, id, r, hasVersion) {
   check(false, notFound, 404);
 }
 
+async function assertUniqueName(c, table, name, excludeId = null, label = "Nama") {
+  const r = excludeId
+    ? await c.query(
+        `SELECT 1 FROM ${table} WHERE lower(btrim(name))=lower($1) AND id<>$2`,
+        [name, excludeId],
+      )
+    : await c.query(
+        `SELECT 1 FROM ${table} WHERE lower(btrim(name))=lower($1)`,
+        [name],
+      );
+  check(!r.rowCount, `${label} sudah digunakan.`, 409);
+}
+
+async function assertStockExists(c, stockId) {
+  if (stockId === null) return;
+  const r = await c.query("SELECT 1 FROM cf_stock WHERE id=$1", [stockId]);
+  check(r.rowCount, "Barang stok yang dipilih tidak ditemukan.", 400);
+}
+
 async function getShop(c) {
   const shop = (await c.query("SELECT * FROM cf_shop WHERE id=1")).rows[0];
   check(shop, notFound, 404);
@@ -75,7 +115,7 @@ async function getShop(c) {
 }
 
 async function updateShop(c, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Nama toko");
   const version = parseOptionalVersion(d.version);
   const r =
     version === null
@@ -90,11 +130,21 @@ async function updateShop(c, d) {
   return assertChanged(c, "cf_shop", 1, r, version !== null);
 }
 
-async function listProducts(c, after = 0) {
+async function listProducts(c, { after = 0, q = "", category = "" } = {}) {
+  const clauses = ["id>$1"];
+  const params = [after];
+  if (q && typeof q === "string" && q.trim()) {
+    params.push(`%${q.trim()}%`);
+    clauses.push(`name ILIKE $${params.length}`);
+  }
+  if (category && typeof category === "string" && category.trim()) {
+    params.push(category.trim());
+    clauses.push(`lower(category)=lower($${params.length})`);
+  }
   return (
     await c.query(
-      "SELECT * FROM cf_products WHERE id>$1 ORDER BY id LIMIT 10",
-      [after],
+      `SELECT * FROM cf_products WHERE ${clauses.join(" AND ")} ORDER BY id LIMIT 10`,
+      params,
     )
   ).rows;
 }
@@ -107,31 +157,39 @@ async function getProduct(c, id) {
 }
 
 async function createProduct(c, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Nama produk");
+  const category = parseCategory(d.category);
   const pic = parsePic(d.pic);
+  const stockId = parseOptionalStockId(d.stock_id);
   check(number(d.price), "Harga produk tidak valid.");
+  await assertUniqueName(c, "cf_products", name, null, "Nama produk");
+  await assertStockExists(c, stockId);
   return (
     await c.query(
-      "INSERT INTO cf_products(name,price,pic) VALUES ($1,$2,$3) RETURNING *",
-      [name, d.price, JSON.stringify(pic)],
+      "INSERT INTO cf_products(name,category,price,pic,stock_id) VALUES ($1,$2,$3,$4,$5) RETURNING *",
+      [name, category, d.price, JSON.stringify(pic), stockId],
     )
   ).rows[0];
 }
 
 async function updateProduct(c, id, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Nama produk");
+  const category = parseCategory(d.category);
   const pic = parsePic(d.pic);
+  const stockId = parseOptionalStockId(d.stock_id);
   check(number(d.price), "Harga produk tidak valid.");
   const version = parseOptionalVersion(d.version);
-  const args = [name, d.price, JSON.stringify(pic), id];
+  await assertUniqueName(c, "cf_products", name, id, "Nama produk");
+  await assertStockExists(c, stockId);
+  const args = [name, category, d.price, JSON.stringify(pic), stockId, id];
   const r =
     version === null
       ? await c.query(
-          "UPDATE cf_products SET name=$1,price=$2,pic=$3,version=version+1 WHERE id=$4 RETURNING *",
+          "UPDATE cf_products SET name=$1,category=$2,price=$3,pic=$4,stock_id=$5,version=version+1 WHERE id=$6 RETURNING *",
           args,
         )
       : await c.query(
-          "UPDATE cf_products SET name=$1,price=$2,pic=$3,version=version+1 WHERE id=$4 AND version=$5 RETURNING *",
+          "UPDATE cf_products SET name=$1,category=$2,price=$3,pic=$4,stock_id=$5,version=version+1 WHERE id=$6 AND version=$7 RETURNING *",
           [...args, version],
         );
   return assertChanged(c, "cf_products", id, r, version !== null);
@@ -150,8 +208,20 @@ async function deleteProduct(c, id, rawVersion) {
   return { ok: true, id: row.id };
 }
 
-async function listStock(c) {
-  return (await c.query("SELECT * FROM cf_stock ORDER BY id")).rows;
+async function listStock(c, { status = "", q = "" } = {}) {
+  const clauses = [];
+  const params = [];
+  if (q && typeof q === "string" && q.trim()) {
+    params.push(`%${q.trim()}%`);
+    clauses.push(`name ILIKE $${params.length}`);
+  }
+  if (status === "out") clauses.push("qty=0");
+  else if (status === "low") clauses.push("qty>0 AND qty<=min_qty");
+  else if (status === "alert") clauses.push("qty<=min_qty");
+  else if (status === "ok") clauses.push("qty>min_qty");
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  return (await c.query(`SELECT * FROM cf_stock ${where} ORDER BY id`, params))
+    .rows;
 }
 
 async function getStock(c, id) {
@@ -162,29 +232,35 @@ async function getStock(c, id) {
 }
 
 async function createStock(c, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Nama barang");
+  const minQty = d.min_qty === undefined ? 10 : d.min_qty;
   check(number(d.qty), "Jumlah stok tidak valid.");
+  check(number(minQty), "Batas stok minimum tidak valid.");
+  await assertUniqueName(c, "cf_stock", name, null, "Nama barang stok");
   return (
     await c.query(
-      "INSERT INTO cf_stock(name,qty) VALUES ($1,$2) RETURNING *",
-      [name, d.qty],
+      "INSERT INTO cf_stock(name,qty,min_qty) VALUES ($1,$2,$3) RETURNING *",
+      [name, d.qty, minQty],
     )
   ).rows[0];
 }
 
 async function updateStock(c, id, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Nama barang");
+  const minQty = d.min_qty === undefined ? 10 : d.min_qty;
   check(number(d.qty), "Jumlah stok tidak valid.");
+  check(number(minQty), "Batas stok minimum tidak valid.");
   const version = parseOptionalVersion(d.version);
+  await assertUniqueName(c, "cf_stock", name, id, "Nama barang stok");
   const r =
     version === null
       ? await c.query(
-          "UPDATE cf_stock SET name=$1,qty=$2,version=version+1 WHERE id=$3 RETURNING *",
-          [name, d.qty, id],
+          "UPDATE cf_stock SET name=$1,qty=$2,min_qty=$3,version=version+1 WHERE id=$4 RETURNING *",
+          [name, d.qty, minQty, id],
         )
       : await c.query(
-          "UPDATE cf_stock SET name=$1,qty=$2,version=version+1 WHERE id=$3 AND version=$4 RETURNING *",
-          [name, d.qty, id, version],
+          "UPDATE cf_stock SET name=$1,qty=$2,min_qty=$3,version=version+1 WHERE id=$4 AND version=$5 RETURNING *",
+          [name, d.qty, minQty, id, version],
         );
   return assertChanged(c, "cf_stock", id, r, version !== null);
 }
@@ -200,6 +276,112 @@ async function deleteStock(c, id, rawVersion) {
         );
   const row = await assertChanged(c, "cf_stock", id, r, version !== null);
   return { ok: true, id: row.id };
+}
+
+async function listRestocks(c, { after = 0, status = "" } = {}) {
+  const clauses = ["id>$1"];
+  const params = [after];
+  if (["selesai", "dibatalkan"].includes(status)) {
+    params.push(status);
+    clauses.push(`status=$${params.length}`);
+  }
+  return (
+    await c.query(
+      `SELECT id,stock_id,stock_name,qty,note,status,cancel_reason,(extract(epoch FROM created_at)*1000)::float8 AS t,(extract(epoch FROM canceled_at)*1000)::float8 AS canceled_t FROM cf_restocks WHERE ${clauses.join(" AND ")} ORDER BY id LIMIT 200`,
+      params,
+    )
+  ).rows;
+}
+
+async function createRestock(c, d) {
+  const stockId = parseId(d.stock_id);
+  const qty = d.qty;
+  const note = parseNote(d.note);
+  const ref = parseRef(d.ref);
+  check(number(qty, 999999) && qty > 0, "Jumlah restock harus minimal 1.");
+  const existing = await c.query(
+    "SELECT id,stock_id,stock_name,qty,note,status,cancel_reason,(extract(epoch FROM created_at)*1000)::float8 AS t FROM cf_restocks WHERE ref=$1",
+    [ref],
+  );
+  if (existing.rowCount) return { created: false, row: existing.rows[0] };
+  const stockRow = (
+    await c.query(
+      "SELECT id,name,qty FROM cf_stock WHERE id=$1 FOR UPDATE",
+      [stockId],
+    )
+  ).rows[0];
+  check(stockRow, "Barang stok tidak ditemukan.", 404);
+  check(stockRow.qty + qty <= 999999999, "Total stok melebihi batas.");
+  await c.query(
+    "UPDATE cf_stock SET qty=qty+$1,version=version+1 WHERE id=$2",
+    [qty, stockId],
+  );
+  const r = await c.query(
+    "INSERT INTO cf_restocks(ref,stock_id,stock_name,qty,note) VALUES($1,$2,$3,$4,$5) RETURNING id,stock_id,stock_name,qty,note,status,cancel_reason,(extract(epoch FROM created_at)*1000)::float8 AS t",
+    [ref, stockId, stockRow.name, qty, note],
+  );
+  return { created: true, row: r.rows[0] };
+}
+
+async function cancelRestock(c, id, d = {}) {
+  const reason = parseNote(d.reason ?? d.cancel_reason);
+  const row = (
+    await c.query("SELECT * FROM cf_restocks WHERE id=$1 FOR UPDATE", [id])
+  ).rows[0];
+  check(row, notFound, 404);
+  check(row.status === "selesai", "Restock sudah dibatalkan.", 409);
+  if (row.stock_id) {
+    const stockRow = (
+      await c.query("SELECT id,qty FROM cf_stock WHERE id=$1 FOR UPDATE", [
+        row.stock_id,
+      ])
+    ).rows[0];
+    if (stockRow) {
+      check(
+        stockRow.qty >= row.qty,
+        "Stok saat ini tidak cukup untuk membatalkan restock.",
+        409,
+      );
+      await c.query(
+        "UPDATE cf_stock SET qty=qty-$1,version=version+1 WHERE id=$2",
+        [row.qty, row.stock_id],
+      );
+    }
+  }
+  const updated = (
+    await c.query(
+      "UPDATE cf_restocks SET status='dibatalkan',cancel_reason=$1,canceled_at=now() WHERE id=$2 RETURNING id,stock_id,stock_name,qty,note,status,cancel_reason,(extract(epoch FROM created_at)*1000)::float8 AS t,(extract(epoch FROM canceled_at)*1000)::float8 AS canceled_t",
+      [reason, id],
+    )
+  ).rows[0];
+  return updated;
+}
+
+async function deleteRestock(c, id) {
+  const row = (
+    await c.query("SELECT * FROM cf_restocks WHERE id=$1 FOR UPDATE", [id])
+  ).rows[0];
+  check(row, notFound, 404);
+  if (row.status === "selesai" && row.stock_id) {
+    const stockRow = (
+      await c.query("SELECT id,qty FROM cf_stock WHERE id=$1 FOR UPDATE", [
+        row.stock_id,
+      ])
+    ).rows[0];
+    if (stockRow) {
+      check(
+        stockRow.qty >= row.qty,
+        "Stok saat ini tidak cukup untuk menghapus riwayat restock aktif.",
+        409,
+      );
+      await c.query(
+        "UPDATE cf_stock SET qty=qty-$1,version=version+1 WHERE id=$2",
+        [row.qty, row.stock_id],
+      );
+    }
+  }
+  await c.query("DELETE FROM cf_restocks WHERE id=$1", [id]);
+  return { ok: true, id };
 }
 
 async function listExpenses(c, after = 0) {
@@ -223,7 +405,7 @@ async function getExpense(c, id) {
 }
 
 async function createExpense(c, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Keterangan pengeluaran");
   const ref = parseRef(d.ref);
   check(number(d.total), "Jumlah pengeluaran tidak valid.");
   return (
@@ -235,7 +417,7 @@ async function createExpense(c, d) {
 }
 
 async function updateExpense(c, id, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Keterangan pengeluaran");
   check(number(d.total), "Jumlah pengeluaran tidak valid.");
   const r = await c.query(
     "UPDATE cf_expenses SET name=$1,total=$2 WHERE id=$3 RETURNING id,name,total,(extract(epoch FROM created_at)*1000)::float8 AS t",
@@ -252,11 +434,23 @@ async function deleteExpense(c, id) {
   return { ok: true, id: row.id };
 }
 
-async function listSales(c, after = 0) {
+async function listSales(c, { after = 0, state = "", q = "" } = {}) {
+  const clauses = ["id>$1"];
+  const params = [after];
+  if (state !== "" && state !== undefined && /^\d$/.test(String(state))) {
+    const s = Number(state);
+    check(number(s, 4), "Filter status tidak valid.");
+    params.push(s);
+    clauses.push(`state=$${params.length}`);
+  }
+  if (q && typeof q === "string" && q.trim()) {
+    params.push(`%${q.trim()}%`);
+    clauses.push(`name ILIKE $${params.length}`);
+  }
   return (
     await c.query(
-      "SELECT id,name,method,state,items,total::float8,(extract(epoch FROM created_at)*1000)::float8 AS t FROM cf_sales WHERE id>$1 ORDER BY id LIMIT 50",
-      [after],
+      `SELECT id,name,method,state,items,total::float8,cancel_reason,(extract(epoch FROM created_at)*1000)::float8 AS t,(extract(epoch FROM canceled_at)*1000)::float8 AS canceled_t FROM cf_sales WHERE ${clauses.join(" AND ")} ORDER BY id LIMIT 50`,
+      params,
     )
   ).rows;
 }
@@ -264,7 +458,7 @@ async function listSales(c, after = 0) {
 async function getSale(c, id) {
   const row = (
     await c.query(
-      "SELECT id,name,method,state,items,total::float8,(extract(epoch FROM created_at)*1000)::float8 AS t FROM cf_sales WHERE id=$1",
+      "SELECT id,name,method,state,items,total::float8,cancel_reason,(extract(epoch FROM created_at)*1000)::float8 AS t,(extract(epoch FROM canceled_at)*1000)::float8 AS canceled_t FROM cf_sales WHERE id=$1",
       [id],
     )
   ).rows[0];
@@ -273,10 +467,11 @@ async function getSale(c, id) {
 }
 
 async function createSale(c, d) {
-  const name = parseName(d.name);
+  const name = parseName(d.name, "Nama pelanggan");
   const ref = parseRef(d.ref);
+  const state = d.state === undefined ? 3 : d.state;
   check(
-    [0, 3].includes(d.state) && ["QRIS", "Tunai", "Transfer"].includes(d.method),
+    [0, 3].includes(state) && ["QRIS", "Tunai", "Transfer"].includes(d.method),
   );
   check(
     Array.isArray(d.items) && d.items.length > 0 && d.items.length <= 100,
@@ -287,10 +482,11 @@ async function createSale(c, d) {
   const ids = d.items.map((p) => p?.id);
   check(ids.every((n) => number(n)) && new Set(ids).size === ids.length);
   const { rows } = await c.query(
-    "SELECT id, name, price, version FROM cf_products WHERE id=ANY($1::int[]) FOR SHARE",
+    "SELECT id, name, price, version, stock_id FROM cf_products WHERE id=ANY($1::int[]) FOR SHARE",
     [ids],
   );
   let total = 0;
+  const stockNeeds = new Map();
   const items = d.items.map(({ id, q, version }) => {
     const p = rows.find((x) => x.id === id);
     check(
@@ -300,17 +496,56 @@ async function createSale(c, d) {
     );
     check(number(q, 999999) && q > 0);
     total += p.price * q;
-    return { id, name: p.name, price: p.price, q };
+    if (p.stock_id) {
+      stockNeeds.set(p.stock_id, (stockNeeds.get(p.stock_id) || 0) + q);
+    }
+    return { id, name: p.name, price: p.price, q, stock_id: p.stock_id || null };
   });
   check(
     Number.isSafeInteger(total) && (d.total === undefined || d.total === total),
     "Periksa total transaksi.",
   );
+  if (stockNeeds.size) {
+    const stockIds = [...stockNeeds.keys()].sort((a, b) => a - b);
+    const { rows: stockRows } = await c.query(
+      "SELECT id,name,qty FROM cf_stock WHERE id=ANY($1::int[]) ORDER BY id FOR UPDATE",
+      [stockIds],
+    );
+    for (const [sid, need] of stockNeeds.entries()) {
+      const s = stockRows.find((x) => x.id === sid);
+      if (!s) continue;
+      check(
+        s.qty >= need,
+        `Stok ${s.name} tidak cukup (tersisa ${s.qty}, butuh ${need}).`,
+        400,
+      );
+      await c.query(
+        "UPDATE cf_stock SET qty=qty-$1,version=version+1 WHERE id=$2",
+        [need, sid],
+      );
+    }
+  }
   const r = await c.query(
     "INSERT INTO cf_sales(name,method,state,total,items,ref) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(ref) DO UPDATE SET ref=excluded.ref RETURNING id",
-    [name, d.method, d.state, total, JSON.stringify(items), ref],
+    [name, d.method, state, total, JSON.stringify(items), ref],
   );
   return { created: true, row: r.rows[0] };
+}
+
+async function restoreSaleStock(c, items) {
+  if (!Array.isArray(items)) return;
+  const restore = new Map();
+  for (const item of items) {
+    if (item?.stock_id && number(item.q, 999999) && item.q > 0) {
+      restore.set(item.stock_id, (restore.get(item.stock_id) || 0) + item.q);
+    }
+  }
+  for (const [sid, qty] of restore.entries()) {
+    await c.query(
+      "UPDATE cf_stock SET qty=qty+$1,version=version+1 WHERE id=$2",
+      [qty, sid],
+    );
+  }
 }
 
 async function updateSaleStatus(c, id, d) {
@@ -319,7 +554,7 @@ async function updateSaleStatus(c, id, d) {
   const r =
     version === null
       ? await c.query(
-          "UPDATE cf_sales SET state=$1 WHERE id=$2 RETURNING id,state",
+          "UPDATE cf_sales SET state=$1 WHERE id=$2 AND state<>4 RETURNING id,state",
           [d.state, id],
         )
       : await c.query(
@@ -329,12 +564,73 @@ async function updateSaleStatus(c, id, d) {
   return assertChanged(c, "cf_sales", id, r, version !== null);
 }
 
+async function cancelSale(c, id, d = {}) {
+  const reason = parseNote(d.reason ?? d.cancel_reason);
+  const row = (
+    await c.query("SELECT id,state,items FROM cf_sales WHERE id=$1 FOR UPDATE", [
+      id,
+    ])
+  ).rows[0];
+  check(row, notFound, 404);
+  check(row.state !== 4, "Transaksi sudah dibatalkan.", 409);
+  await restoreSaleStock(c, row.items);
+  return (
+    await c.query(
+      "UPDATE cf_sales SET state=4,cancel_reason=$1,canceled_at=now() WHERE id=$2 RETURNING id,state,cancel_reason,(extract(epoch FROM canceled_at)*1000)::float8 AS canceled_t",
+      [reason, id],
+    )
+  ).rows[0];
+}
+
 async function deleteSale(c, id) {
-  const r = await c.query("DELETE FROM cf_sales WHERE id=$1 RETURNING id", [
-    id,
+  const row = (
+    await c.query("SELECT id,state,items FROM cf_sales WHERE id=$1 FOR UPDATE", [
+      id,
+    ])
+  ).rows[0];
+  check(row, notFound, 404);
+  if (row.state !== 4) await restoreSaleStock(c, row.items);
+  await c.query("DELETE FROM cf_sales WHERE id=$1", [id]);
+  return { ok: true, id };
+}
+
+async function getReports(c) {
+  const [inv, sales, exp] = await Promise.all([
+    c.query(`
+      SELECT
+        (SELECT count(*)::int FROM cf_products) AS total_products,
+        (SELECT count(DISTINCT category)::int FROM cf_products) AS total_categories,
+        count(*)::int AS total_stock_items,
+        coalesce(sum(qty),0)::float8 AS total_stock_units,
+        count(*) FILTER (WHERE qty=0)::int AS out_of_stock,
+        count(*) FILTER (WHERE qty>0 AND qty<=min_qty)::int AS low_stock
+      FROM cf_stock
+    `),
+    c.query(`
+      SELECT
+        count(*) FILTER (WHERE state<>4)::int AS active_sales,
+        count(*) FILTER (WHERE state=4)::int AS canceled_sales,
+        coalesce(sum(total) FILTER (WHERE state<>4),0)::float8 AS total_revenue,
+        coalesce((
+          SELECT sum((item->>'q')::bigint)
+          FROM cf_sales s, jsonb_array_elements(s.items) item
+          WHERE s.state<>4
+        ),0)::float8 AS total_units_sold
+      FROM cf_sales
+    `),
+    c.query("SELECT coalesce(sum(total),0)::float8 AS total_expenses FROM cf_expenses"),
   ]);
-  const row = await assertChanged(c, "cf_sales", id, r, false);
-  return { ok: true, id: row.id };
+  const inventory = inv.rows[0];
+  const s = sales.rows[0];
+  const totalExpenses = exp.rows[0].total_expenses;
+  return {
+    inventory,
+    sales: {
+      ...s,
+      total_expenses: totalExpenses,
+      net_cashflow: s.total_revenue - totalExpenses,
+    },
+  };
 }
 
 module.exports = {
@@ -355,6 +651,10 @@ module.exports = {
   createStock,
   updateStock,
   deleteStock,
+  listRestocks,
+  createRestock,
+  cancelRestock,
+  deleteRestock,
   listExpenses,
   getExpense,
   createExpense,
@@ -364,5 +664,7 @@ module.exports = {
   getSale,
   createSale,
   updateSaleStatus,
+  cancelSale,
   deleteSale,
+  getReports,
 };

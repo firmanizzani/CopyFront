@@ -1,12 +1,15 @@
 const express = require("express");
 const path = require("node:path");
-const { securityHeaders } = require("./middleware/security");
+const { withClient } = require("../database/db");
+const { securityHeaders, methodNotAllowed } = require("./middleware/security");
 const authRouter = require("./routes/auth");
 const shopRouter = require("./routes/shop");
 const productsRouter = require("./routes/products");
 const stockRouter = require("./routes/stock");
+const restocksRouter = require("./routes/restocks");
 const expensesRouter = require("./routes/expenses");
 const salesRouter = require("./routes/sales");
+const reportsRouter = require("./routes/reports");
 
 const app = express();
 app.disable("x-powered-by");
@@ -17,12 +20,31 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
+app
+  .route("/api/health")
+  .get(async (req, res) => {
+    let database = "terputus";
+    try {
+      await withClient((c) => c.query("SELECT 1"));
+      database = "terhubung";
+    } catch {
+      database = "terputus";
+    }
+    return res.status(database === "terhubung" ? 200 : 503).json({
+      ok: database === "terhubung",
+      database,
+    });
+  })
+  .all(methodNotAllowed("GET"));
+
 app.use("/api/auth", authRouter);
 app.use("/api/shop", shopRouter);
 app.use("/api/products", productsRouter);
 app.use("/api/stock", stockRouter);
+app.use("/api/restocks", restocksRouter);
 app.use("/api/expenses", expensesRouter);
 app.use("/api/sales", salesRouter);
+app.use("/api/reports", reportsRouter);
 
 // Vercel serves public/ through its CDN. The standalone Express server serves it locally.
 if (!process.env.VERCEL) {

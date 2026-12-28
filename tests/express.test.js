@@ -37,13 +37,20 @@ test("Express exposes only the public frontend with security headers", async () 
   assert.equal((await fetch(base + "/src/app.js")).status, 404);
 });
 
-test("No database configuration fails closed across REST endpoints", async () => {
+test("Health check reports database status and REST endpoints fail closed without DB", async () => {
+  const health = await fetch(base + "/api/health");
+  assert.equal(health.status, 503);
+  assert.deepEqual(await health.json(), { ok: false, database: "terputus" });
+
   for (const pathname of [
     "/api/shop",
     "/api/products",
     "/api/stock",
+    "/api/stock/low",
+    "/api/restocks",
     "/api/expenses",
     "/api/sales",
+    "/api/reports",
   ]) {
     const r = await fetch(base + pathname);
     assert.equal(r.status, 503, pathname);
@@ -51,20 +58,30 @@ test("No database configuration fails closed across REST endpoints", async () =>
   }
   assert.equal((await send("/api/products/1", "DELETE")).status, 503);
   assert.equal((await send("/api/stock/1", "DELETE")).status, 503);
+  assert.equal((await send("/api/restocks/1", "DELETE")).status, 503);
+  assert.equal((await send("/api/restocks/1/cancel", "PATCH", "{}")).status, 503);
   assert.equal((await send("/api/expenses/1", "DELETE")).status, 503);
   assert.equal((await send("/api/sales/1", "DELETE")).status, 503);
+  assert.equal((await send("/api/sales/1/cancel", "PATCH", "{}")).status, 503);
 });
 
 test("Enforces REST HTTP methods with 405 and Allow headers", async () => {
   const cases = [
+    ["/api/health", "POST", "GET"],
     ["/api/products", "DELETE", "GET, POST"],
     ["/api/products/1", "POST", "GET, PUT, DELETE"],
     ["/api/stock", "PUT", "GET, POST"],
+    ["/api/stock/low", "POST", "GET"],
     ["/api/stock/1", "PATCH", "GET, PUT, DELETE"],
+    ["/api/restocks", "DELETE", "GET, POST"],
+    ["/api/restocks/1/cancel", "POST", "PATCH"],
+    ["/api/restocks/1", "GET", "DELETE"],
     ["/api/expenses", "DELETE", "GET, POST"],
     ["/api/expenses/1", "POST", "GET, PUT, DELETE"],
     ["/api/sales", "DELETE", "GET, POST"],
+    ["/api/sales/1/cancel", "POST", "PATCH"],
     ["/api/sales/1", "POST", "GET, PATCH, PUT, DELETE"],
+    ["/api/reports", "POST", "GET"],
     ["/api/shop", "DELETE", "GET, PUT"],
     ["/api/auth/login", "GET", "POST"],
     ["/api/auth/logout", "GET", "POST"],
@@ -93,7 +110,7 @@ test("Rejects missing headers and cross-origin write requests", async () => {
   );
   assert.equal(
     (
-      await send("/api/stock/1", "DELETE", undefined, {
+      await send("/api/restocks/1/cancel", "PATCH", "{}", {
         Origin: "https://example.org",
       })
     ).status,
@@ -150,7 +167,7 @@ test("Public landing and shop pages are organized with working local assets", as
   }
 });
 
-test("Store CRUD helpers validate IDs, support Create/Read/Update/Delete, and report 404/409", async () => {
+test("Store CRUD, duplicate check, restock, and cancellation helpers work atomically", async () => {
   assert.equal(store.parseId("42"), 42);
   assert.throws(() => store.parseId("0"), { httpStatus: 400 });
   assert.throws(() => store.parseId("abc"), { httpStatus: 400 });
@@ -165,11 +182,33 @@ test("Store CRUD helpers validate IDs, support Create/Read/Update/Delete, and re
 
   const created = await store.createProduct(
     fake([
-      { rows: [{ id: 10, name: "Print A3", price: 3000, pic: 1, version: 1 }] },
+      { rowCount: 0, rows: [] },
+      {
+        rows: [
+          {
+            id: 10,
+            name: "Print A3",
+            category: "Layanan",
+            price: 3000,
+            pic: 1,
+            stock_id: null,
+            version: 1,
+          },
+        ],
+      },
     ]),
-    { name: " Print A3 ", price: 3000, pic: 1 },
+    { name: " Print A3 ", category: "Layanan", price: 3000, pic: 1 },
   );
   assert.equal(created.id, 10);
+
+  await assert.rejects(
+    store.createProduct(fake([{ rowCount: 1, rows: [{}] }]), {
+      name: "Print A3",
+      price: 3000,
+      pic: 1,
+    }),
+    { httpStatus: 409 },
+  );
 
   const deleted = await store.deleteProduct(
     fake([{ rowCount: 1, rows: [{ id: 10 }] }]),
@@ -187,10 +226,61 @@ test("Store CRUD helpers validate IDs, support Create/Read/Update/Delete, and re
     { httpStatus: 409 },
   );
 
-  await assert.rejects(
-    store.deleteStock(fake([{ rowCount: 0, rows: [] }]), 99),
-    { httpStatus: 404 },
+  const restocked = await store.createRestock(
+    fake([
+      { rowCount: 0, rows: [] },
+      { rows: [{ id: 2, name: "Kertas A4", qty: 5 }] },
+      { rowCount: 1, rows: [] },
+      {
+        rows: [
+          {
+            id: 3,
+            stock_id: 2,
+            stock_name: "Kertas A4",
+            qty: 10,
+            note: "Supplier",
+            status: "selesai",
+            cancel_reason: "",
+            t: 1,
+          },
+        ],
+      },
+    ]),
+    { stock_id: 2, qty: 10, note: "Supplier" },
   );
+  assert.equal(restocked.created, true);
+  assert.equal(restocked.row.qty, 10);
+
+  const canceledRestock = await store.cancelRestock(
+    fake([
+      { rows: [{ id: 3, stock_id: 2, qty: 10, status: "selesai" }] },
+      { rows: [{ id: 2, qty: 15 }] },
+      { rowCount: 1, rows: [] },
+      { rows: [{ id: 3, status: "dibatalkan", cancel_reason: "Salah input" }] },
+    ]),
+    3,
+    { reason: "Salah input" },
+  );
+  assert.equal(canceledRestock.status, "dibatalkan");
+
+  const canceledSale = await store.cancelSale(
+    fake([
+      {
+        rows: [
+          {
+            id: 7,
+            state: 3,
+            items: [{ id: 7, name: "Pulpen", price: 3500, q: 2, stock_id: 3 }],
+          },
+        ],
+      },
+      { rowCount: 1, rows: [] },
+      { rows: [{ id: 7, state: 4, cancel_reason: "Batal beli" }] },
+    ]),
+    7,
+    { reason: "Batal beli" },
+  );
+  assert.equal(canceledSale.state, 4);
 
   const updatedExpense = await store.updateExpense(
     fake([
@@ -208,12 +298,14 @@ test("Store CRUD helpers validate IDs, support Create/Read/Update/Delete, and re
   assert.deepEqual(deletedExpense, { ok: true, id: 5 });
 
   const deletedSale = await store.deleteSale(
-    fake([{ rowCount: 1, rows: [{ id: 7 }] }]),
-    7,
+    fake([
+      { rows: [{ id: 8, state: 3, items: [] }] },
+      { rowCount: 1, rows: [] },
+    ]),
+    8,
   );
-  assert.deepEqual(deletedSale, { ok: true, id: 7 });
-  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_products")));
-  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_stock")));
-  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_expenses")));
-  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_sales")));
+  assert.deepEqual(deletedSale, { ok: true, id: 8 });
+
+  assert.ok(calls.some((c) => c.sql.includes("UPDATE cf_stock SET qty=qty+$1")));
+  assert.ok(calls.some((c) => c.sql.includes("UPDATE cf_stock SET qty=qty-$1")));
 });

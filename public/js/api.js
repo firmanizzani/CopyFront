@@ -25,11 +25,12 @@ async function rows(resource, limit) {
 }
 async function refresh() {
   const shop = await api("/api/shop");
-  const [stock, products, sales, costs] = await Promise.all([
+  const [stock, products, sales, costs, restocks] = await Promise.all([
     api("/api/stock"),
     rows("products", 10),
     rows("sales", 50),
     rows("expenses", 500),
+    rows("restocks", 200),
   ]);
   db = {
     ...shop,
@@ -37,6 +38,7 @@ async function refresh() {
     products,
     sales: sales.reverse(),
     costs: costs.reverse(),
+    restocks: restocks.reverse(),
   };
 }
 async function mutate(url, opts, { isSale = false, onSuccess } = {}) {
