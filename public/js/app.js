@@ -226,10 +226,9 @@ function home() {
   return `<section class=hero><h1>Selamat datang, Admin!</h1><p>Berikut ringkasan usaha fotokopi Anda hari ini.</p><button class=primary onclick="go(1)">${icon("plus")}Transaksi Baru</button><div class=model title="Geser untuk memutar · Klik dua kali untuk reset"><img src="/assets/images/printer.png" alt="Printer"></div></section>${stockAlertBar()}${metrics()}<div class=grid>${chart()}${list(5)}</div>`;
 }
 
+const defaultPic = "/assets/images/items/fotokopi-a4.jpg";
 const pic = (i) =>
-  typeof i === "string"
-    ? `<img class=pic style="object-fit:contain" src="${esc(i)}">`
-    : `<span class=pic style="background-position:${[0, 50, 100, 0, 49, 100, 0, 46, 100][i]}% ${Math.floor(i / 3) * 50}%;clip-path:inset(0 ${i === 6 ? 7 : i === 4 ? 2 : 0}% 0 0)"></span>`;
+  `<img class=pic style="object-fit:contain" src="${esc(typeof i === "string" && i ? i : defaultPic)}">`;
 
 function list(limit) {
   let a = db.sales;
@@ -249,7 +248,7 @@ function list(limit) {
       .slice(0, limit || a.length)
       .map((s) => {
         const canceled = s.state === 4;
-        return `<button class=line onclick="detail(${db.sales.indexOf(s)})">${pic(db.products.find((p) => p.id === s.items[0]?.id)?.pic ?? 0)}<div><b class="${canceled ? "muted" : ""}">${esc(s.name)}</b><small>${date(s.t)} · ${s.method}${canceled ? " · Dibatalkan" : ""}</small></div>${canceled ? '<span class="tag push" style="color:#b42318;background:#b4231814">Dibatalkan</span>' : "<b class=push>" + rp(s.total) + "</b>"}</button>`;
+        return `<button class=line onclick="detail(${db.sales.indexOf(s)})">${pic(db.products.find((p) => p.id === s.items[0]?.id)?.pic || defaultPic)}<div><b class="${canceled ? "muted" : ""}">${esc(s.name)}</b><small>${date(s.t)} · ${s.method}${canceled ? " · Dibatalkan" : ""}</small></div>${canceled ? '<span class="tag push" style="color:#b42318;background:#b4231814">Dibatalkan</span>' : "<b class=push>" + rp(s.total) + "</b>"}</button>`;
       })
       .join("") || "<p>Belum ada data.</p>"
   }</article>`;
@@ -392,23 +391,39 @@ function catalog() {
 }
 
 const picOptions = [
-  "Fotokopi",
-  "Printer",
-  "Grafik",
-  "Scanner",
-  "Buku",
-  "Laminator",
-  "Pulpen",
-  "Kertas",
-  "Foto",
+  ["Fotokopi A4", "/assets/images/items/fotokopi-a4.jpg"],
+  ["Print Hitam Putih", "/assets/images/items/print-hitam-putih.jpg"],
+  ["Print Warna", "/assets/images/items/print-warna.jpg"],
+  ["Scan Dokumen", "/assets/images/items/scan-dokumen.jpg"],
+  ["Jilid Spiral", "/assets/images/items/jilid-spiral.jpg"],
+  ["Laminating", "/assets/images/items/laminating.jpg"],
+  ["Cetak Foto", "/assets/images/items/cetak-foto.jpg"],
+  ["Pulpen", "/assets/images/items/pulpen-hitam.jpg"],
+  ["Pensil 2B", "/assets/images/items/pensil-2b.jpg"],
+  ["Rautan Putar", "/assets/images/items/rautan-putar.jpg"],
+  ["Penghapus", "/assets/images/items/penghapus-putih.jpg"],
+  ["Buku Tulis", "/assets/images/items/buku-tulis.jpg"],
+  ["Gunting Kertas", "/assets/images/items/gunting-kertas.jpg"],
+  ["Stabilo", "/assets/images/items/stabilo-kuning.jpg"],
+  ["Spidol", "/assets/images/items/spidol-biru.jpg"],
+  ["Kertas A4", "/assets/images/items/kertas-a4.jpg"],
+  ["Kertas F4", "/assets/images/items/kertas-f4.jpg"],
+  ["Map Plastik", "/assets/images/items/map-plastik.jpg"],
+  ["Stapler", "/assets/images/items/stapler.jpg"],
+  ["Isi Staples", "/assets/images/items/isi-staples.jpg"],
+  ["Lem Stick", "/assets/images/items/lem-stick.jpg"],
+  ["Amplop Putih", "/assets/images/items/amplop-putih.jpg"],
+  ["Toner Printer", "/assets/images/items/toner-printer.jpg"],
 ];
 
 function picPicker(current) {
+  const known = picOptions.some(([, src]) => src === current);
   return (
-    `<label>Gambar katalog</label><select name=pic>${typeof current === "string" ? "<option value=keep>Foto saat ini</option>" : ""}` +
+    `<label>Gambar katalog</label><select name=pic>${typeof current === "string" && !known ? "<option value=keep>Foto saat ini</option>" : ""}` +
     picOptions
       .map(
-        (n, j) => `<option value=${j} ${j === current ? "selected" : ""}>${n}</option>`,
+        ([label, src]) =>
+          `<option value="${src}" ${src === current ? "selected" : ""}>${label}</option>`,
       )
       .join("") +
     '</select><label>Atau unggah foto sendiri<input name=photo type=file accept="image/png,image/jpeg,image/webp"></label>'
@@ -416,7 +431,7 @@ function picPicker(current) {
 }
 
 async function resolvePic(f, current) {
-  let image = f.pic === "keep" ? current : +f.pic;
+  let image = f.pic === "keep" ? current : f.pic || defaultPic;
   if (f.photo?.size) {
     let b = await createImageBitmap(f.photo),
       c = document.createElement("canvas");
@@ -442,7 +457,7 @@ function edit(i = db.products.length) {
     name: "",
     category: "Layanan",
     price: 0,
-    pic: 0,
+    pic: defaultPic,
     stock_id: null,
   };
   const catOpts = [
@@ -518,7 +533,7 @@ function stock() {
     items
       .map(
         ({ s, idx, st }) =>
-          `<button class=line onclick="adjust(${idx})">${pic(s.pic ?? 7)}<div><b>${esc(s.name)}</b><small>Batas minimum: ${s.min_qty ?? 10}</small></div><span class="tag push" style="color:${st.color};background:${st.color}14">${st.label}</span><b>${s.qty}</b>${icon("pencil")}</button>`,
+          `<button class=line onclick="adjust(${idx})">${pic(s.pic || "/assets/images/items/kertas-a4.jpg")}<div><b>${esc(s.name)}</b><small>Batas minimum: ${s.min_qty ?? 10}</small></div><span class="tag push" style="color:${st.color};background:${st.color}14">${st.label}</span><b>${s.qty}</b>${icon("pencil")}</button>`,
       )
       .join("") || "<p>Tidak ada barang stok yang cocok.</p>"
   }</article>`;
@@ -529,18 +544,18 @@ function adjust(i = db.stock.length) {
     name: "",
     qty: 0,
     min_qty: 10,
-    pic: 7,
+    pic: "/assets/images/items/kertas-a4.jpg",
   };
   pop(
     "Data stok",
     field("Barang", "name", n) +
       field("Jumlah saat ini", "q", q, "number") +
       field("Batas stok minimum", "min_qty", m ?? 10, "number") +
-      picPicker(curPic ?? 7),
+      picPicker(curPic || "/assets/images/items/kertas-a4.jpg"),
     async (f) => {
       let image;
       try {
-        image = await resolvePic(f, curPic ?? 7);
+        image = await resolvePic(f, curPic || "/assets/images/items/kertas-a4.jpg");
       } catch {
         return alert("Foto tidak dapat dibaca");
       }

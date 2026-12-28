@@ -57,14 +57,30 @@ function parseNote(raw, max = 300) {
   return raw.trim();
 }
 
+const defaultPics = [
+  "/assets/images/items/fotokopi-a4.jpg",
+  "/assets/images/items/print-hitam-putih.jpg",
+  "/assets/images/items/print-warna.jpg",
+  "/assets/images/items/scan-dokumen.jpg",
+  "/assets/images/items/jilid-spiral.jpg",
+  "/assets/images/items/laminating.jpg",
+  "/assets/images/items/pulpen-hitam.jpg",
+  "/assets/images/items/kertas-a4.jpg",
+  "/assets/images/items/cetak-foto.jpg",
+];
+
 function parsePic(raw) {
-  const pic = raw === undefined ? 0 : raw;
+  const pic =
+    raw === undefined || raw === null || raw === ""
+      ? defaultPics[0]
+      : number(raw, 8)
+        ? defaultPics[raw]
+        : raw;
   check(
-    number(pic, 8) ||
-      (typeof pic === "string" &&
-        ((pic.length < 220000 &&
-          /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(pic)) ||
-          /^\/assets\/images\/items\/[a-z0-9-]+\.(png|jpe?g|webp)$/i.test(pic))),
+    typeof pic === "string" &&
+      ((pic.length < 220000 &&
+        /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(pic)) ||
+        /^\/assets\/images\/items\/[a-z0-9-]+\.(png|jpe?g|webp)$/i.test(pic)),
     "Gambar tidak valid.",
   );
   return pic;

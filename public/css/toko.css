@@ -470,8 +470,6 @@ label input {
 .pic {
   display: block;
   flex: none;
-  background: url(../assets/images/products.png) no-repeat;
-  background-size: 300% 300%;
   width: 42px;
   height: 42px;
 }
