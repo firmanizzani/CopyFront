@@ -39,6 +39,40 @@ const titles = [
     "settings-2",
   ];
 const sum = (a) => a.reduce((x, y) => x + y, 0);
+function toast(message, kind = "ok") {
+  let wrap = $("#toast-wrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = "toast-wrap";
+    wrap.setAttribute("aria-live", "polite");
+    document.body.append(wrap);
+  }
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.textContent = message;
+  wrap.append(el);
+  setTimeout(() => {
+    el.classList.add("leaving");
+    setTimeout(() => el.remove(), 240);
+  }, 2600);
+}
+function animateStats() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const el of main.querySelectorAll(".stats h2[data-num]")) {
+    const target = Number(el.dataset.num);
+    if (!Number.isFinite(target) || target <= 0) continue;
+    const isRp = el.dataset.rp === "1";
+    const start = performance.now();
+    const dur = 420;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      const val = Math.round(target * (1 - (1 - t) ** 3));
+      el.textContent = isRp ? rp(val) : val.toLocaleString("id-ID");
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+}
 let db,
   page = 0,
   cart = [],
@@ -132,6 +166,7 @@ function go(i, keepScroll = false) {
     `<button onclick="logout()">${icon("log-out")}<span>Keluar</span></button>`;
   $("header").innerHTML =
     `<button id=menu class=icon onclick="side.className='open'">${icon("menu")}</button><h2>${titles[i]}</h2><span class="date push">${icon("calendar-days")}${date(Date.now(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><button class=avatar onclick="go(8)">AD</button><div><b>Admin</b><small>${esc(db.shop)}</small></div>`;
+  main.classList.remove("view-enter");
   main.innerHTML = [
     home,
     pos,
@@ -143,8 +178,13 @@ function go(i, keepScroll = false) {
     report,
     settings,
   ][i]();
+  if (!keepScroll) {
+    void main.offsetWidth;
+    main.classList.add("view-enter");
+  }
   mount();
   lucide.createIcons();
+  if (!keepScroll && i === 0) animateStats();
   if (i === 8) checkHealth();
   window.scrollTo(0, y);
 }
@@ -181,13 +221,15 @@ function metrics() {
     ["Pendapatan", "Transaksi", "Unit Terjual", "Pengeluaran"]
       .map((n, i) => {
         let c = ["#155584", "#0ba77e", "#f49a29", "#4086ef"][i],
-          v = [
-            rp(income(today)),
+          raw = [
+            income(today),
             today.length,
-            todayUnits.toLocaleString("id-ID"),
-            rp(income(db.costs.filter((x) => same(x.t, 0)))),
-          ][i];
-        return `<article><div class=row><span style="color:${c}"><i class=tile style="background:${c}16;color:${c}" data-lucide="${["wallet", "receipt-text", "package", "banknote"][i]}"></i></span>${n}</div><h2>${v}</h2><small>Hari ini</small></article>`;
+            todayUnits,
+            income(db.costs.filter((x) => same(x.t, 0))),
+          ][i],
+          isRp = i === 0 || i === 3,
+          v = isRp ? rp(raw) : raw.toLocaleString("id-ID");
+        return `<article><div class=row><span style="color:${c}"><i class=tile style="background:${c}16;color:${c}" data-lucide="${["wallet", "receipt-text", "package", "banknote"][i]}"></i></span>${n}</div><h2 data-num="${raw}" data-rp="${isRp ? 1 : 0}">${v}</h2><small>Hari ini</small></article>`;
       })
       .join("") +
     "</div>"
@@ -229,7 +271,7 @@ function chart() {
           ` C${x(i + 0.5)} ${y(a[i])} ${x(i + 0.5)} ${y(v)} ${x(i + 1)} ${y(v)}`,
       )
       .join("");
-  return `<article><div class=row><h3>Grafik Pendapatan</h3><select class=push onchange="period=+this.value;go(page)"><option value=7>7 hari terakhir</option><option value=14 ${period === 14 ? "selected" : ""}>14 hari terakhir</option></select></div><svg class=chart viewBox="0 0 540 230" font-size="14" fill="#526a80"><defs><linearGradient id=g x2="0" y2="1"><stop stop-color="#2084bd" stop-opacity=".27"/><stop offset="100%" stop-color="#2084bd" stop-opacity=".01"/></linearGradient></defs>${[0, 1, 2, 3, 4].map((i) => `<text y="${y((max * i) / 4) + 4}">${(max * i) / 4000}rb</text><path d="M60 ${y((max * i) / 4)}H525" stroke="#e1eaf1" stroke-dasharray="4 4"/>`).join("")}<path d="${path} V190 H65 Z" fill="url(#g)"/><path d="${path}" stroke="#145884" stroke-width="3.5" fill="none"/>${a.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="#155584" stroke="white" stroke-width="2"><title>${rp(v)}</title></circle><text text-anchor="middle" x="${x(i)}" y="218">${date(day(period - i - 1), period === 7 ? { weekday: "short" } : { day: "numeric" })}</text>`).join("")}</svg></article>`;
+  return `<article><div class=row><h3>Grafik Pendapatan</h3><select class=push onchange="period=+this.value;go(page)"><option value=7>7 hari terakhir</option><option value=14 ${period === 14 ? "selected" : ""}>14 hari terakhir</option></select></div><svg class=chart viewBox="0 0 540 230" font-size="14" fill="#526a80"><defs><linearGradient id=g x2="0" y2="1"><stop stop-color="#2084bd" stop-opacity=".27"/><stop offset="100%" stop-color="#2084bd" stop-opacity=".01"/></linearGradient></defs>${[0, 1, 2, 3, 4].map((i) => `<text y="${y((max * i) / 4) + 4}">${(max * i) / 4000}rb</text><path d="M60 ${y((max * i) / 4)}H525" stroke="#e1eaf1" stroke-dasharray="4 4"/>`).join("")}<path class="chart-area" d="${path} V190 H65 Z" fill="url(#g)"/><path class="chart-line" pathLength="100" d="${path}" stroke="#145884" stroke-width="3.5" fill="none"/>${a.map((v, i) => `<circle class="chart-dot" cx="${x(i)}" cy="${y(v)}" r="5" fill="#155584" stroke="white" stroke-width="2"><title>${rp(v)}</title></circle><text text-anchor="middle" x="${x(i)}" y="218">${date(day(period - i - 1), period === 7 ? { weekday: "short" } : { day: "numeric" })}</text>`).join("")}</svg></article>`;
 }
 
 function home() {
@@ -313,10 +355,11 @@ function products() {
       .map(({ p, idx }) => {
         const linked = p.stock_id ? stockById(p.stock_id) : null;
         const out = linked && linked.qty === 0;
+        const inCart = cart.find((x) => x.id === p.id);
         const badge = linked
           ? `<small style="color:${out ? "#b42318" : "#526a80"}">${out ? "Stok habis" : "Stok: " + linked.qty}</small>`
           : "";
-        return `<button ${out ? "disabled" : ""} onclick="add(${idx})">${pic(p.pic)}${esc(p.name)}<small>${rp(p.price)}</small>${badge}</button>`;
+        return `<button class="${inCart ? "in-cart" : ""}" ${out ? "disabled" : ""} onclick="add(${idx})">${inCart ? `<span class="cart-badge">×${inCart.q}</span>` : ""}${pic(p.pic)}${esc(p.name)}<small>${rp(p.price)}</small>${badge}</button>`;
       })
       .join("") || "<p>Produk tidak ditemukan.</p>") +
     "</div>"
@@ -329,11 +372,16 @@ function add(i) {
   let p = cart.find((x) => x.id === prod.id);
   const nextQty = (p ? p.q : 0) + 1;
   if (linked && nextQty > linked.qty) {
-    return alert(`Stok ${linked.name} hanya tersisa ${linked.qty}.`);
+    return toast(`Stok ${linked.name} hanya tersisa ${linked.qty}.`, "warn");
   }
   if (p) p.q++;
   else cart.push({ ...prod, q: 1 });
   redrawCart();
+  const tot = $("#total");
+  if (tot) {
+    tot.classList.add("bump");
+    setTimeout(() => tot.classList.remove("bump"), 280);
+  }
 }
 
 function redrawCart() {
@@ -783,9 +831,10 @@ async function syncData() {
     lastSync = Date.now();
     await checkHealth();
     go(8, true);
+    toast("Data berhasil disinkronkan.");
   } catch (e) {
     if (e.status === 401) location.reload();
-    else alert(e.message || "Gagal menyinkronkan data.");
+    else toast(e.message || "Gagal menyinkronkan data.", "err");
   }
 }
 

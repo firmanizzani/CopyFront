@@ -44,6 +44,9 @@ async function refresh() {
 async function mutate(url, opts, { isSale = false, onSuccess } = {}) {
   const form = modal.querySelector("form");
   if (form?.inert) return;
+  const submitBtn = form?.querySelector("button.primary");
+  const prevLabel = submitBtn?.textContent;
+  if (submitBtn) submitBtn.textContent = "Menyimpan…";
   if (form) form.inert = true;
   modal.oncancel = (e) => e.preventDefault();
   let result;
@@ -54,21 +57,32 @@ async function mutate(url, opts, { isSale = false, onSuccess } = {}) {
     await refresh();
     modal.close();
     go(page);
+    const msg = isSale
+      ? "Transaksi berhasil dicatat."
+      : opts?.method === "DELETE"
+        ? "Data berhasil dihapus."
+        : url.endsWith("/cancel")
+          ? "Dibatalkan dan stok dikembalikan."
+          : "Perubahan berhasil disimpan.";
+    if (typeof toast === "function") toast(msg, "ok");
     if (isSale) detail(db.sales.findIndex((s) => s.id === result.id));
   } catch (e) {
     if (result) {
-      alert("Tersimpan di server. Muat ulang untuk melihat data terbaru.");
+      if (typeof toast === "function")
+        toast("Tersimpan di server. Memuat ulang…", "warn");
       location.reload();
     } else if (e.status === 401) {
       location.reload();
-    } else
-      alert(
-        e.status
-          ? e.message
-          : "Koneksi terputus. Periksa riwayat sebelum mencatat ulang.",
-      );
+    } else {
+      const errMsg = e.status
+        ? e.message
+        : "Koneksi terputus. Periksa riwayat sebelum mencatat ulang.";
+      if (typeof toast === "function") toast(errMsg, "err");
+      else alert(errMsg);
+    }
   } finally {
     modal.oncancel = null;
+    if (submitBtn && prevLabel) submitBtn.textContent = prevLabel;
     if (form) form.inert = false;
   }
 }

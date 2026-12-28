@@ -30,10 +30,19 @@ button,
 select {
   cursor: pointer;
   font-weight: 600;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease;
 }
 button:hover {
   background: #eaf3fb;
   color: var(--p);
+}
+button:active {
+  transform: scale(0.97);
 }
 svg {
   vertical-align: middle;
@@ -736,5 +745,214 @@ form[inert] {
   }
   .stats article {
     overflow-wrap: anywhere;
+  }
+}
+
+/* App motion layer */
+@keyframes viewRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes popModal {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes drawerIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes chartDraw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes chartFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes popTotal {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes floatPrinter {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+main.view-enter .hero,
+main.view-enter > article,
+main.view-enter .grid > article,
+main.view-enter .dash-card > article,
+main.view-enter .profile-card,
+main.view-enter .stats article,
+main.view-enter .set-counts div {
+  animation: viewRise 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+main.view-enter .stats article:nth-child(2),
+main.view-enter .set-counts div:nth-child(2) {
+  animation-delay: 45ms;
+}
+main.view-enter .stats article:nth-child(3),
+main.view-enter .set-counts div:nth-child(3) {
+  animation-delay: 90ms;
+}
+main.view-enter .stats article:nth-child(4),
+main.view-enter .set-counts div:nth-child(4) {
+  animation-delay: 135ms;
+}
+main.view-enter .grid > article:nth-child(2) {
+  animation-delay: 75ms;
+}
+main.view-enter .chart-line {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: chartDraw 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+}
+main.view-enter .chart-area {
+  animation: chartFade 0.55s ease 0.18s both;
+}
+main.view-enter .chart-dot {
+  animation: chartFade 0.35s ease 0.45s both;
+}
+dialog[open] {
+  animation: popModal 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+aside.open {
+  animation: drawerIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+aside button svg {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+aside button:hover svg {
+  transform: translateX(2px);
+}
+.line {
+  transition: background 0.15s ease;
+}
+.line svg {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+button.line:hover svg {
+  transform: translateX(2px);
+}
+.login {
+  animation: viewRise 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.login img {
+  animation: floatPrinter 5s ease-in-out infinite;
+}
+#total.bump {
+  animation: popTotal 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.products button {
+  position: relative;
+}
+.products button.in-cart {
+  border-color: var(--p);
+  background: #f3f8fd;
+}
+.cart-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--p);
+  color: #67ded0;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: popTotal 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#toast-wrap {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: #0b213c;
+  color: #ffffff;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-shadow: 0 12px 28px rgba(8, 30, 56, 0.22);
+  animation: viewRise 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+.toast.ok {
+  border-left: 4px solid #52d6c7;
+}
+.toast.warn {
+  border-left: 4px solid #f49a29;
+}
+.toast.err {
+  border-left: 4px solid #f04438;
+}
+.toast.leaving {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@media (max-width: 640px) {
+  #toast-wrap {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

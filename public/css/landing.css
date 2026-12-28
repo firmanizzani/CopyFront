@@ -11,6 +11,8 @@
   --teal: #05786e;
   --muted: #546980;
   --line: #d8e4ed;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * {
   box-sizing: border-box;
@@ -88,6 +90,22 @@ header {
   position: sticky;
   top: 0;
   z-index: 10;
+  transition: box-shadow 0.25s ease;
+}
+header.scrolled {
+  box-shadow: 0 10px 28px rgba(4, 15, 30, 0.32);
+}
+#scroll-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--mint);
+  transform-origin: left;
+  transform: scaleX(0);
+  z-index: 30;
+  pointer-events: none;
 }
 .copy {
   padding-top: 9px;
@@ -149,13 +167,23 @@ nav a[aria-current]:after {
   justify-content: center;
   gap: 17px;
   transition:
-    transform 0.2s,
-    background 0.2s;
+    transform 0.2s var(--ease-out),
+    background 0.2s ease,
+    border-color 0.2s ease;
   font-weight: 750;
+}
+.btn svg {
+  transition: transform 0.22s var(--ease-out);
 }
 .btn:hover {
   background: #86fce5;
   transform: translateY(-2px);
+}
+.btn:hover svg {
+  transform: translateX(3px);
+}
+.btn:active {
+  transform: scale(0.97);
 }
 .small {
   height: 44px;
@@ -299,11 +327,17 @@ em {
 }
 .orbit {
   color: #8ed7ed66;
+  animation: orbitBreathe 6.5s ease-in-out infinite;
 }
 .model {
   width: 97%;
   top: 0%;
   filter: drop-shadow(0 18px 15px #02132344);
+  animation: floatModel 5.4s ease-in-out infinite;
+}
+.model:hover,
+.model:active {
+  animation-play-state: paused;
 }
 .model canvas,
 .model img {
@@ -389,9 +423,9 @@ article {
     border-color 0.2s;
 }
 article:hover {
-  transform: translateY(-2px);
-  border-color: #d0e1ec;
-  box-shadow: 0 14px 32px #0c264312;
+  transform: translateY(-4px);
+  border-color: #c2dae8;
+  box-shadow: 0 16px 34px #0c264316;
 }
 article svg {
   width: 46px;
@@ -402,6 +436,10 @@ article svg {
   background: #e6f0ff;
   color: #1964b8;
   border-radius: 13px;
+  transition: transform 0.28s var(--ease-expo);
+}
+article:hover svg {
+  transform: scale(1.08) rotate(-3deg);
 }
 article:nth-child(2) svg {
   background: #dcf8ee;
@@ -506,6 +544,13 @@ h2 {
   height: auto;
   display: block;
   border-radius: 17px;
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s var(--ease-out);
+}
+#screen.switching {
+  opacity: 0;
+  transform: translateY(6px) scale(0.99);
 }
 #zoom svg,
 dialog button {
@@ -983,8 +1028,97 @@ footer .logo svg {
   html {
     scroll-behavior: auto;
   }
-  .btn,
-  article {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
+  .anim-ready .rv {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+@keyframes floatModel {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes orbitBreathe {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes faqIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes navDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+details[open] p {
+  animation: faqIn 0.26s var(--ease-out);
+}
+dialog[open] {
+  animation: modalIn 0.24s var(--ease-expo);
+}
+nav.open {
+  animation: navDrop 0.22s var(--ease-out);
+}
+.switch button {
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.18s var(--ease-out);
+}
+.switch button:active {
+  transform: scale(0.99);
+}
+.anim-ready .rv {
+  opacity: 0;
+  transform: translateY(22px);
+}
+.anim-ready .rv.rv-scale {
+  transform: translateY(18px) scale(0.975);
+}
+.anim-ready .rv.is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.72s var(--ease-expo),
+    transform 0.72s var(--ease-expo);
+  transition-delay: var(--d, 0ms);
 }
