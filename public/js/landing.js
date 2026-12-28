@@ -38,7 +38,7 @@ for (const b of buttons)
       other.setAttribute("aria-pressed", String(b === other)),
     );
     screenImg.src = "/assets/images/" + b.dataset.view + "-Navy.png";
-    screenImg.alt = "Contoh tampilan " + b.dataset.view + " CopyFront";
+    screenImg.alt = "Tampilan " + b.dataset.view + " CopyFront";
   };
 document.querySelector("#zoom").onclick = () => {
   const img = dialog.querySelector("img");
