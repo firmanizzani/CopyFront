@@ -63,6 +63,8 @@ aside {
   overflow: auto;
 }
 .brand {
+  display: flex;
+  align-items: center;
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -1px;
@@ -71,7 +73,13 @@ aside {
 .brand b {
   color: var(--p);
 }
-.brand svg,
+.brand .mark {
+  width: 37px;
+  height: 37px;
+  margin-right: 10px;
+  display: block;
+  flex: none;
+}
 .tile {
   background: var(--p);
   color: white;
@@ -638,10 +646,6 @@ aside button.active:hover {
 .brand b {
   color: #67ded0;
 }
-.brand svg {
-  background: #40c9bd;
-  color: #09213d;
-}
 .hero {
   background: linear-gradient(112deg, #e6f2fa, #d3e8f5 63%, #b5dded);
 }
@@ -691,12 +695,12 @@ aside button.active:hover {
 }
 .login .brand {
   margin: 0;
-  text-align: center;
+  justify-content: center;
 }
 .login .brand b {
   color: #07857f;
 }
-.login img {
+.login > img {
   display: block;
   width: 84%;
   margin: 15px auto;

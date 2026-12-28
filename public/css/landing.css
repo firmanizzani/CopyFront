@@ -125,14 +125,12 @@ header .bar {
 .logo span {
   color: var(--mint);
 }
-.logo svg {
+.logo .mark {
   width: 40px;
   height: 40px;
-  color: var(--navy);
-  background: var(--mint);
-  border-radius: 12px;
-  padding: 8px;
   margin-right: 10px;
+  display: block;
+  flex: none;
 }
 nav {
   gap: 40px;
@@ -654,7 +652,7 @@ footer .logo {
   color: white;
   font-size: 22px;
 }
-footer .logo svg {
+footer .logo .mark {
   width: 36px;
   height: 36px;
 }
@@ -816,7 +814,7 @@ footer .logo svg {
   .logo {
     font-size: 21px;
   }
-  .logo svg {
+  .logo .mark {
     width: 34px;
     height: 34px;
     margin-right: 7px;

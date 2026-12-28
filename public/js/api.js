@@ -90,7 +90,7 @@ function login(message = "") {
   modal.close();
   document.body.className = "locked";
   side.innerHTML = $("header").innerHTML = "";
-  main.innerHTML = `<article class=login><a href="/" style="color:#185679;text-decoration:none;display:block;margin-bottom:20px">← Beranda</a><div class=brand>${icon("layers")}Copy<b>Front</b></div><img src="/assets/images/printer.png" alt=""><h2>Masuk ke toko</h2><p>Kelola transaksi dan pesanan fotokopi Anda.</p><form><label>Kata sandi admin<input type=password name=password autocomplete=current-password required autofocus></label><button class=primary>Masuk</button><small role=alert>${esc(message)}</small></form></article>`;
+  main.innerHTML = `<article class=login><a href="/" style="color:#185679;text-decoration:none;display:block;margin-bottom:20px">← Beranda</a><div class=brand><img class=mark src="/assets/images/logo.svg" alt="" width="37" height="37">Copy<b>Front</b></div><img src="/assets/images/printer.png" alt=""><h2>Masuk ke toko</h2><p>Catat transaksi kasir, stok barang, dan rekap harian.</p><form><label>Kata sandi admin<input type=password name=password autocomplete=current-password required autofocus></label><button class=primary>Masuk</button><small role=alert>${esc(message)}</small></form></article>`;
   lucide.createIcons();
   main.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();

@@ -204,34 +204,52 @@ function mount() {
       feeder,
     );
   box(0, 0.91, 0.021, 2.79, 1.87, 0.018, ice, 0.007, feeder);
-  function logo(ctx, x, y, s, color) {
+  function logo(ctx, x, y, s) {
+    const rr = (rx, ry, rw, rh, r) => {
+      ctx.beginPath();
+      ctx.moveTo(rx + r, ry);
+      ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, r);
+      ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, r);
+      ctx.arcTo(rx, ry + rh, rx, ry, r);
+      ctx.arcTo(rx, ry, rx + rw, ry, r);
+      ctx.closePath();
+    };
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = color;
+    rr(0, 0, 40, 40, 11);
+    ctx.fillStyle = "#59ecd1";
+    ctx.fill();
+    rr(13, 8, 14, 7, 1.6);
+    ctx.fillStyle = "rgba(8,30,56,0.45)";
+    ctx.fill();
+    rr(8, 13.5, 24, 12, 3);
+    ctx.fillStyle = "#081e38";
+    ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(0, 16);
-    ctx.lineTo(34, 0);
-    ctx.lineTo(68, 16);
-    ctx.lineTo(34, 32);
-    ctx.closePath();
+    ctx.arc(27.5, 18, 1.4, 0, Math.PI * 2);
+    ctx.fillStyle = "#59ecd1";
+    ctx.fill();
+    rr(12.5, 21, 15, 11, 1.6);
+    ctx.fillStyle = "#f2fffc";
+    ctx.fill();
+    ctx.strokeStyle = "#081e38";
+    ctx.lineWidth = 2.2;
     ctx.stroke();
-    for (let i = 1; i <= 2; i++) {
-      ctx.beginPath();
-      ctx.moveTo(0, 16 + i * 14);
-      ctx.lineTo(34, 32 + i * 14);
-      ctx.lineTo(68, 16 + i * 14);
-      ctx.stroke();
-    }
+    ctx.lineCap = "round";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(16, 25.2);
+    ctx.lineTo(24, 25.2);
+    ctx.moveTo(16, 28.4);
+    ctx.lineTo(21.2, 28.4);
+    ctx.stroke();
     ctx.restore();
   }
   const paper = texture(840, 560, (c, w, h) => {
     c.fillStyle = "#f9fcff";
     c.fillRect(0, 0, w, h);
-    logo(c, 90, 97, 1.05, "#059e9b");
+    logo(c, 88, 92, 1.9);
     c.font = "bold 76px Arial";
     c.fillStyle = "#0b2644";
     c.fillText("Copy", 184, 157);

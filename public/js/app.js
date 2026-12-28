@@ -153,9 +153,7 @@ function go(i, keepScroll = false) {
     4: lowAlerts ? `<span class="navbadge warn">${lowAlerts}</span>` : "",
   };
   side.innerHTML =
-    "<div class=brand>" +
-    icon("layers") +
-    "Copy<b>Front</b></div>" +
+    '<div class=brand><img class=mark src="/assets/images/logo.svg" alt="" width="37" height="37">Copy<b>Front</b></div>' +
     titles
       .map(
         (n, j) =>
