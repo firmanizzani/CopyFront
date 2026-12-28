@@ -128,7 +128,7 @@ Skema didefinisikan pada [`database/schema.sql`](database/schema.sql) dan membua
 3. **Atur variabel lingkungan**: Salin `.env.example` menjadi `.env`, lalu isi:
    ```env
    DATABASE_URL=postgresql://user:password@host/copyfront?sslmode=require
-   ADMIN_PASSWORD=kata-sandi-admin-minimal-16-karakter
+   ADMIN_PASSWORD=kata-sandi-admin-minimal-8-karakter
    ```
 4. **Jalankan server pengembangan**:
    ```bash
@@ -150,7 +150,7 @@ Perintah ini memeriksa sintaks seluruh berkas JavaScript backend/frontend dan me
 2. Di Vercel, pilih **Add New → Project** dan impor repositori ini dengan **Framework Preset: Other** dan Node.js 22/24.
 3. Tambahkan Environment Variables di Vercel:
    - `DATABASE_URL` — connection string pooled dari Neon PostgreSQL.
-   - `ADMIN_PASSWORD` — kata sandi admin unik minimal 16 karakter.
+   - `ADMIN_PASSWORD` — kata sandi admin unik minimal 8 karakter.
 4. Klik **Deploy**. Konfigurasi routing `/api/*` dan file statis `public/` sudah diatur otomatis di [`vercel.json`](vercel.json).
 
 ## Lisensi & Atribusi Aset

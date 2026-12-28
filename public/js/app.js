@@ -391,6 +391,52 @@ function catalog() {
   }</article>`;
 }
 
+const picOptions = [
+  "Fotokopi",
+  "Printer",
+  "Grafik",
+  "Scanner",
+  "Buku",
+  "Laminator",
+  "Pulpen",
+  "Kertas",
+  "Foto",
+];
+
+function picPicker(current) {
+  return (
+    `<label>Gambar katalog</label><select name=pic>${typeof current === "string" ? "<option value=keep>Foto saat ini</option>" : ""}` +
+    picOptions
+      .map(
+        (n, j) => `<option value=${j} ${j === current ? "selected" : ""}>${n}</option>`,
+      )
+      .join("") +
+    '</select><label>Atau unggah foto sendiri<input name=photo type=file accept="image/png,image/jpeg,image/webp"></label>'
+  );
+}
+
+async function resolvePic(f, current) {
+  let image = f.pic === "keep" ? current : +f.pic;
+  if (f.photo?.size) {
+    let b = await createImageBitmap(f.photo),
+      c = document.createElement("canvas");
+    c.width = c.height = 320;
+    let ctx = c.getContext("2d"),
+      k = 320 / Math.max(b.width, b.height);
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 320, 320);
+    ctx.drawImage(
+      b,
+      (320 - b.width * k) / 2,
+      (320 - b.height * k) / 2,
+      b.width * k,
+      b.height * k,
+    );
+    image = c.toDataURL("image/jpeg", 0.82);
+  }
+  return image;
+}
+
 function edit(i = db.products.length) {
   let p = db.products[i] || {
     name: "",
@@ -400,7 +446,15 @@ function edit(i = db.products.length) {
     stock_id: null,
   };
   const catOpts = [
-    ...new Set(["Layanan", "Penjilidan", "Alat Tulis", "Kertas", ...categories()]),
+    ...new Set([
+      "Layanan",
+      "Penjilidan",
+      "Alat Tulis",
+      "Kertas & Buku",
+      "Peralatan",
+      "Aksesoris",
+      ...categories(),
+    ]),
   ];
   pop(
     "Produk & Harga",
@@ -408,46 +462,13 @@ function edit(i = db.products.length) {
       `<label>Kategori<input required name=category list=catList maxlength=60 value="${esc(p.category || "Layanan")}"><datalist id=catList>${catOpts.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>` +
       field("Harga satuan", "price", p.price, "number") +
       `<label>Tautkan stok otomatis (opsional)<select name=stock_id><option value="">Tanpa tautan stok</option>${db.stock.map((s) => `<option value=${s.id} ${s.id === p.stock_id ? "selected" : ""}>${esc(s.name)} (stok: ${s.qty})</option>`).join("")}</select></label>` +
-      `<label>Gambar katalog</label><select name=pic>${typeof p.pic === "string" ? "<option value=keep>Foto saat ini</option>" : ""}` +
-      [
-        "Fotokopi",
-        "Printer",
-        "Grafik",
-        "Scanner",
-        "Buku",
-        "Laminator",
-        "Pulpen",
-        "Kertas",
-        "Foto",
-      ]
-        .map(
-          (n, j) =>
-            `<option value=${j} ${j === p.pic ? "selected" : ""}>${n}</option>`,
-        )
-        .join("") +
-      '</select><label>Atau unggah foto sendiri<input name=photo type=file accept="image/png,image/jpeg,image/webp"></label>',
+      picPicker(p.pic),
     async (f) => {
-      let image = f.pic === "keep" ? p.pic : +f.pic;
-      if (f.photo.size) {
-        try {
-          let b = await createImageBitmap(f.photo),
-            c = document.createElement("canvas");
-          c.width = c.height = 320;
-          let ctx = c.getContext("2d"),
-            k = 320 / Math.max(b.width, b.height);
-          ctx.fillStyle = "white";
-          ctx.fillRect(0, 0, 320, 320);
-          ctx.drawImage(
-            b,
-            (320 - b.width * k) / 2,
-            (320 - b.height * k) / 2,
-            b.width * k,
-            b.height * k,
-          );
-          image = c.toDataURL("image/jpeg", 0.82);
-        } catch {
-          return alert("Foto tidak dapat dibaca");
-        }
+      let image;
+      try {
+        image = await resolvePic(f, p.pic);
+      } catch {
+        return alert("Foto tidak dapat dibaca");
       }
       await mutate(p.id ? `/api/products/${p.id}` : "/api/products", {
         method: p.id ? "PUT" : "POST",
@@ -497,33 +518,43 @@ function stock() {
     items
       .map(
         ({ s, idx, st }) =>
-          `<button class=line onclick="adjust(${idx})"><div><b>${esc(s.name)}</b><small>Batas minimum: ${s.min_qty ?? 10}</small></div><span class="tag push" style="color:${st.color};background:${st.color}14">${st.label}</span><b>${s.qty}</b>${icon("pencil")}</button>`,
+          `<button class=line onclick="adjust(${idx})">${pic(s.pic ?? 7)}<div><b>${esc(s.name)}</b><small>Batas minimum: ${s.min_qty ?? 10}</small></div><span class="tag push" style="color:${st.color};background:${st.color}14">${st.label}</span><b>${s.qty}</b>${icon("pencil")}</button>`,
       )
       .join("") || "<p>Tidak ada barang stok yang cocok.</p>"
   }</article>`;
 }
 
 function adjust(i = db.stock.length) {
-  let { name: n, qty: q, min_qty: m, id, version } = db.stock[i] || {
+  let { name: n, qty: q, min_qty: m, pic: curPic, id, version } = db.stock[i] || {
     name: "",
     qty: 0,
     min_qty: 10,
+    pic: 7,
   };
   pop(
     "Data stok",
     field("Barang", "name", n) +
       field("Jumlah saat ini", "q", q, "number") +
-      field("Batas stok minimum", "min_qty", m ?? 10, "number"),
-    (f) =>
-      mutate(id ? `/api/stock/${id}` : "/api/stock", {
+      field("Batas stok minimum", "min_qty", m ?? 10, "number") +
+      picPicker(curPic ?? 7),
+    async (f) => {
+      let image;
+      try {
+        image = await resolvePic(f, curPic ?? 7);
+      } catch {
+        return alert("Foto tidak dapat dibaca");
+      }
+      await mutate(id ? `/api/stock/${id}` : "/api/stock", {
         method: id ? "PUT" : "POST",
         body: {
           name: f.name,
           qty: +f.q,
           min_qty: +f.min_qty,
+          pic: image,
           ...(id ? { version } : {}),
         },
-      }),
+      });
+    },
     "Simpan",
     id
       ? () => {

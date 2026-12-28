@@ -8,8 +8,8 @@ function check(ok, error = "Data tidak valid.", status = 400) {
 
 function connect() {
   check(
-    process.env.DATABASE_URL && process.env.ADMIN_PASSWORD?.length >= 16,
-    "Lengkapi DATABASE_URL dan ADMIN_PASSWORD di server.",
+    process.env.DATABASE_URL && process.env.ADMIN_PASSWORD?.length >= 8,
+    "Lengkapi DATABASE_URL dan ADMIN_PASSWORD (minimal 8 karakter) di server.",
     503,
   );
   pool ??= new Pool({

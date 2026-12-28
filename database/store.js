@@ -62,9 +62,10 @@ function parsePic(raw) {
   check(
     number(pic, 8) ||
       (typeof pic === "string" &&
-        pic.length < 220000 &&
-        /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(pic)),
-    "Gambar produk tidak valid.",
+        ((pic.length < 220000 &&
+          /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(pic)) ||
+          /^\/assets\/images\/items\/[a-z0-9-]+\.(png|jpe?g|webp)$/i.test(pic))),
+    "Gambar tidak valid.",
   );
   return pic;
 }
@@ -234,13 +235,14 @@ async function getStock(c, id) {
 async function createStock(c, d) {
   const name = parseName(d.name, "Nama barang");
   const minQty = d.min_qty === undefined ? 10 : d.min_qty;
+  const pic = parsePic(d.pic);
   check(number(d.qty), "Jumlah stok tidak valid.");
   check(number(minQty), "Batas stok minimum tidak valid.");
   await assertUniqueName(c, "stock", name, null, "Nama barang stok");
   return (
     await c.query(
-      "INSERT INTO stock(name,qty,min_qty) VALUES ($1,$2,$3) RETURNING *",
-      [name, d.qty, minQty],
+      "INSERT INTO stock(name,qty,min_qty,pic) VALUES ($1,$2,$3,$4) RETURNING *",
+      [name, d.qty, minQty, JSON.stringify(pic)],
     )
   ).rows[0];
 }
@@ -248,6 +250,7 @@ async function createStock(c, d) {
 async function updateStock(c, id, d) {
   const name = parseName(d.name, "Nama barang");
   const minQty = d.min_qty === undefined ? 10 : d.min_qty;
+  const pic = parsePic(d.pic);
   check(number(d.qty), "Jumlah stok tidak valid.");
   check(number(minQty), "Batas stok minimum tidak valid.");
   const version = parseOptionalVersion(d.version);
@@ -255,12 +258,12 @@ async function updateStock(c, id, d) {
   const r =
     version === null
       ? await c.query(
-          "UPDATE stock SET name=$1,qty=$2,min_qty=$3,version=version+1 WHERE id=$4 RETURNING *",
-          [name, d.qty, minQty, id],
+          "UPDATE stock SET name=$1,qty=$2,min_qty=$3,pic=$4,version=version+1 WHERE id=$5 RETURNING *",
+          [name, d.qty, minQty, JSON.stringify(pic), id],
         )
       : await c.query(
-          "UPDATE stock SET name=$1,qty=$2,min_qty=$3,version=version+1 WHERE id=$4 AND version=$5 RETURNING *",
-          [name, d.qty, minQty, id, version],
+          "UPDATE stock SET name=$1,qty=$2,min_qty=$3,pic=$4,version=version+1 WHERE id=$5 AND version=$6 RETURNING *",
+          [name, d.qty, minQty, JSON.stringify(pic), id, version],
         );
   return assertChanged(c, "stock", id, r, version !== null);
 }
