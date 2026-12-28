@@ -6,14 +6,14 @@ CopyFront memiliki halaman beranda publik dengan model printer 3D interaktif ser
 
 ## Fitur Utama
 
-- **Kasir & Checkout**: Pilih layanan atau barang, atur jumlah di keranjang, hitung total dan kembalian otomatis (Tunai, QRIS, Transfer), serta cetak nota.
+- **Kasir & Checkout**: Pilih layanan atau barang dengan badge jumlah keranjang langsung di kartu produk, hitung total dan kembalian otomatis (Tunai, QRIS, Transfer), serta cetak nota.
 - **Pengurangan Stok Otomatis**: Produk yang ditautkan ke data stok otomatis memeriksa ketersediaan dan mengurangi jumlah stok saat transaksi disimpan.
 - **Riwayat Transaksi & Pembatalan**: Cari transaksi berdasarkan nama pelanggan, filter status (`Selesai` / `Dibatalkan`), cetak ulang nota, hapus data, atau batalkan transaksi dengan pengembalian stok otomatis.
 - **Produk & Harga (CRUD)**: Tambah, lihat, ubah, dan hapus produk lengkap dengan kategori, pencarian, filter kategori, unggah foto katalog, tautan stok, serta pencegahan nama duplikat.
-- **Stok Barang & Peringatan Otomatis (CRUD)**: Pantau jumlah unit terhadap batas minimum (`min_qty`), deteksi stok menipis atau habis (banner peringatan di Dashboard dan badge di sidebar), serta filter berdasarkan kondisi stok.
+- **Stok Barang & Peringatan Otomatis (CRUD)**: Pantau jumlah unit terhadap batas minimum (`min_qty`), deteksi stok menipis atau habis (kartu `Stok Perlu Perhatian` di Dashboard dan badge di sidebar), foto barang stok, serta filter berdasarkan kondisi stok.
 - **Riwayat Restock & Pembatalan**: Catat penambahan stok terpisah yang otomatis menambah jumlah di `Stok Barang`, lengkap dengan fitur pembatalan restock yang mengembalikan perubahan stok secara atomik.
 - **Pengeluaran Toko (CRUD)**: Catat, ubah, dan hapus pengeluaran operasional harian.
-- **Laporan & Ekspor Data**: Ringkasan inventaris, jumlah transaksi aktif/dibatalkan, total unit terjual, grafik pendapatan 7/14 hari, arus kas (pemasukan, pengeluaran, selisih bersih), rekap penjualan harian, serta ekspor arsip JSON.
+- **Laporan & Arus Kas**: Ringkasan inventaris, jumlah transaksi aktif/dibatalkan, total unit terjual, grafik pendapatan 7/14 hari, arus kas (pemasukan, pengeluaran, selisih bersih), serta rekap penjualan harian.
 - **Keamanan**: Autentikasi sesi cookie (`HttpOnly`, `SameSite=Strict`), pembatasan percobaan login, validasi `Origin`/CSRF (`X-CopyFront`), header keamanan (CSP, `X-Frame-Options`, `nosniff`), dan kueri SQL berparameter.
 
 ## Tech Stack
@@ -21,7 +21,7 @@ CopyFront memiliki halaman beranda publik dengan model printer 3D interaktif ser
 | Bagian | Teknologi | Keterangan |
 | --- | --- | --- |
 | Frontend | HTML5, CSS3, JavaScript (Vanilla) | Tanpa framework UI atau bundler; halaman terpisah untuk beranda dan aplikasi toko |
-| Visual 3D & Aset | Three.js r128, Lucide Icons, Font lokal | Model printer 3D interaktif di beranda dan dashboard, ikon SVG, font WOFF2/TTF |
+| Visual 3D & Aset | Three.js r128, Lucide Icons, Logo SVG & Font lokal | Model printer 3D interaktif di beranda dan dashboard, logo SVG, foto item lokal, font Plus Jakarta Sans WOFF2 |
 | Backend | Node.js (>=22.9.0), Express 5.3.0 (CommonJS) | REST API modular (`routes/`, `middleware/`), validasi payload JSON, error handling Express 5 |
 | Database | PostgreSQL (`pg` 8.23.1) | Mendukung Neon PostgreSQL maupun PostgreSQL lokal, transaksi SQL atomik, JSONB |
 | Pengujian | `node:test`, `node:assert`, `node --check` | Cek sintaks seluruh berkas JS dan uji endpoint REST API |
@@ -64,13 +64,12 @@ CopyFront/
 │   │   ├── app.js               # Antarmuka dashboard, kasir, inventaris, laporan
 │   │   └── 3d/                  # Adegan dan geometri printer 3D (studio, scene, book, round)
 │   ├── vendor/                  # Library lokal (icons.js, three.min.js)
-│   └── assets/                  # Gambar (images/) dan font lokal (fonts/)
-├── docs/
-│   └── LICENSES.txt             # Gabungan lisensi aset pihak ketiga
+│   └── assets/                  # Gambar (images/, images/items/) dan font lokal (fonts/)
 ├── tests/
 │   └── express.test.js          # Pengujian otomatis Express REST API dan aset lokal
 ├── .env.example                 # Template variabel lingkungan
 ├── .gitignore                   # Daftar berkas yang diabaikan Git
+├── LICENSES.txt                 # Gabungan lisensi aset pihak ketiga
 ├── package.json                 # Dependensi dan skrip npm
 ├── package-lock.json            # Kunci versi dependensi
 └── vercel.json                  # Konfigurasi routing dan header Vercel
@@ -104,7 +103,7 @@ Skema didefinisikan pada [`database/schema.sql`](database/schema.sql) dan membua
 
 - `shop` — profil dan nama toko.
 - `products` — katalog produk, kategori, harga, gambar, dan tautan opsional ke `stock`.
-- `stock` — jumlah stok barang dan batas minimum (`min_qty`).
+- `stock` — jumlah stok barang, batas minimum (`min_qty`), dan gambar (`pic`).
 - `sales` — transaksi penjualan, rincian item (`jsonb`), status, dan catatan pembatalan.
 - `restocks` — riwayat penambahan stok, status (`selesai` / `dibatalkan`), dan alasan pembatalan.
 - `expenses` — catatan pengeluaran operasional.
@@ -155,4 +154,4 @@ Perintah ini memeriksa sintaks seluruh berkas JavaScript backend/frontend dan me
 
 ## Lisensi & Atribusi Aset
 
-Mesh buku 3D diadaptasi dari [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) (CC0) oleh Kay Lousberg. Model printer dan alat tulis 3D dibuat dengan Three.js (CC0). Seluruh lisensi aset pihak ketiga (Plus Jakarta Sans, KayKit, Lucide Icons, dan Three.js) tercantum di [`docs/LICENSES.txt`](docs/LICENSES.txt).
+Mesh buku 3D diadaptasi dari [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) (CC0) oleh Kay Lousberg. Model printer dan alat tulis 3D dibuat dengan Three.js (CC0). Seluruh lisensi aset pihak ketiga (Plus Jakarta Sans, KayKit, Lucide Icons, dan Three.js) tercantum di [`LICENSES.txt`](LICENSES.txt).
