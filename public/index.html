@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CopyFront</title>
-<meta name="description" content="Catat transaksi, pantau pesanan, dan cek pendapatan toko fotokopi Anda dengan CopyFront.">
+<meta name="description" content="Catat transaksi kasir, kelola stok serta restock, dan cek laporan toko fotokopi Anda dengan CopyFront.">
 <link rel="stylesheet" href="/css/landing.css">
 <script defer src="/vendor/icons.js"></script>
 <script defer src="/vendor/three.min.js"></script>
@@ -47,11 +47,15 @@
 </div>
 </div>
 </div></section>
-<section id="fitur" aria-label="Fitur utama"><div class="wrap tiles">
-<article><i data-lucide="shopping-cart"></i><div><h3>Kasir</h3><p>Hitung total, kembalian, dan cetak nota.</p></div></article>
-<article><i data-lucide="package-plus"></i><div><h3>Riwayat restock</h3><p>Catat penambahan stok dan pantau barang yang menipis.</p></div></article>
-<article><i data-lucide="boxes"></i><div><h3>Stok barang</h3><p>Catat sisa kertas, toner, dan alat tulis.</p></div></article>
-<article><i data-lucide="chart-column"></i><div><h3>Laporan toko</h3><p>Cek pemasukan dan pengeluaran harian.</p></div></article>
+<section id="fitur" aria-label="Fitur utama"><div class="wrap">
+<div class="eyebrow">Fitur utama</div>
+<h2>Dari meja kasir sampai tutup toko</h2>
+<div class="tiles">
+<article><i data-lucide="shopping-cart"></i><h3>Kasir</h3><p>Pilih layanan, hitung kembalian, lalu cetak nota pelanggan.</p></article>
+<article><i data-lucide="package-plus"></i><h3>Riwayat restock</h3><p>Catat penambahan stok masuk dan pantau barang yang menipis.</p></article>
+<article><i data-lucide="boxes"></i><h3>Stok barang</h3><p>Perbarui jumlah kertas, toner, dan alat tulis setelah pemakaian.</p></article>
+<article><i data-lucide="chart-no-axes-combined"></i><h3>Laporan toko</h3><p>Bandingkan pendapatan harian dan lihat pengeluaran toko.</p></article>
+</div>
 </div></section>
 <section id="pratinjau"><div class="wrap showcase">
 <div class="showhead">
@@ -71,9 +75,48 @@
 <details><summary>Bagaimana cara masuk ke toko?</summary><p>Pilih Masuk dan gunakan kata sandi admin yang ditetapkan saat menyiapkan server toko. Hanya pengelola yang memiliki akses ke data transaksi.</p></details>
 <details><summary>Apakah CopyFront bisa dibuka di HP?</summary><p>Ya. Buka alamat toko di browser HP, tablet, atau komputer. Muat ulang halaman untuk melihat perubahan dari perangkat lain.</p></details>
 <details><summary>Apakah pembayaran QRIS otomatis terverifikasi?</summary><p>Kasir perlu memastikan dana sudah diterima sebelum mencatat pembayaran QRIS atau transfer sebagai lunas.</p></details>
+<details><summary>Apakah stok barang berkurang otomatis saat transaksi?</summary><p>Ya. Produk yang ditautkan ke stok akan otomatis mengurangi jumlah persediaan saat pembayaran dicatat, dan stok kembali otomatis jika transaksi dibatalkan.</p></details>
+<details><summary>Bagaimana cara mencatat restock dan melihat laporan toko?</summary><p>Buka menu Riwayat Restock untuk mencatat barang masuk agar stok bertambah otomatis, lalu cek menu Laporan untuk melihat omzet, pengeluaran, dan rekap harian.</p></details>
 </div></section>
 </main>
 <section class="end"><div class="wrap"><h2>Siap buka <em>toko?</em></h2><a class="btn" href="/pages/toko.html">Masuk ke toko <i data-lucide="arrow-right"></i></a></div></section>
-<footer><div class="wrap bar"><a class="logo" href="#atas"><i data-lucide="layers"></i>Copy<span>Front</span></a><a href="#atas">Kembali ke atas ↑</a></div></footer>
+<footer><div class="wrap">
+<div class="foot-grid">
+<div class="foot-brand">
+<a class="logo" href="#atas"><i data-lucide="layers"></i>Copy<span>Front</span></a>
+<p>Aplikasi kasir, manajemen stok serta restock, dan laporan keuangan harian untuk operasional toko fotokopi.</p>
+</div>
+<div class="foot-col">
+<h4>Navigasi</h4>
+<ul>
+<li><a href="#atas">Beranda</a></li>
+<li><a href="#fitur">Fitur Utama</a></li>
+<li><a href="#pratinjau">Pratinjau</a></li>
+<li><a href="#bantuan">FAQ</a></li>
+</ul>
+</div>
+<div class="foot-col">
+<h4>Fitur</h4>
+<ul>
+<li><a href="#fitur">Kasir &amp; Nota</a></li>
+<li><a href="#fitur">Riwayat Restock</a></li>
+<li><a href="#fitur">Stok Barang</a></li>
+<li><a href="#fitur">Laporan Toko</a></li>
+</ul>
+</div>
+<div class="foot-col">
+<h4>Akses</h4>
+<ul>
+<li><a href="/pages/toko.html">Masuk ke Toko</a></li>
+<li><a href="#pratinjau">Lihat Pratinjau</a></li>
+<li><a href="#bantuan">Bantuan &amp; FAQ</a></li>
+</ul>
+</div>
+</div>
+<div class="foot-bottom">
+<p>&copy; 2026 CopyFront. Manajemen operasional toko fotokopi.</p>
+<a class="foot-top" href="#atas"><i data-lucide="arrow-up"></i>Kembali ke atas</a>
+</div>
+</div></footer>
 <dialog><button aria-label="Tutup pratinjau"><i data-lucide="x"></i></button><div><img alt=""></div></dialog>
 </body></html>

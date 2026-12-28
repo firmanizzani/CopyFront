@@ -155,4 +155,4 @@ Perintah ini memeriksa sintaks seluruh berkas JavaScript backend/frontend dan me
 
 ## Lisensi & Atribusi Aset
 
-Mesh buku 3D diadaptasi dari [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) (CC0) oleh Kay Lousberg. Model printer dan alat tulis 3D dibuat dengan Three.js (CC0). Seluruh lisensi aset pihak ketiga (Plus Jakarta Sans, Instrument Serif, KayKit, Lucide Icons, dan Three.js) tercantum di [`docs/LICENSES.txt`](docs/LICENSES.txt).
+Mesh buku 3D diadaptasi dari [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) (CC0) oleh Kay Lousberg. Model printer dan alat tulis 3D dibuat dengan Three.js (CC0). Seluruh lisensi aset pihak ketiga (Plus Jakarta Sans, KayKit, Lucide Icons, dan Three.js) tercantum di [`docs/LICENSES.txt`](docs/LICENSES.txt).

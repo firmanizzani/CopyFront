@@ -42,7 +42,9 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
 let db,
   page = 0,
   cart = [],
-  period = 7;
+  period = 7,
+  lastSync = Date.now(),
+  dbHealth = { ok: true, label: "Memeriksa…" };
 const filter = {
   posQ: "",
   posCat: "",
@@ -143,6 +145,7 @@ function go(i, keepScroll = false) {
   ][i]();
   mount();
   lucide.createIcons();
+  if (i === 8) checkHealth();
   window.scrollTo(0, y);
 }
 
@@ -191,15 +194,22 @@ function metrics() {
   );
 }
 
-function stockAlertBar() {
-  const alerts = db.stock.filter((s) => s.qty <= (s.min_qty ?? 10));
-  if (!alerts.length) return "";
-  const out = alerts.filter((s) => s.qty === 0).length;
-  const low = alerts.length - out;
-  const parts = [];
-  if (out) parts.push(`${out} barang habis`);
-  if (low) parts.push(`${low} stok menipis`);
-  return `<div class=alertbar>${icon("alert-triangle")}<span><b>Peringatan stok:</b> ${parts.join(" · ")} (${alerts.slice(0, 3).map((s) => esc(s.name)).join(", ")}${alerts.length > 3 ? "…" : ""})</span><button class=warn onclick="go(5)">Restock sekarang</button></div>`;
+function lowStockCard() {
+  const alerts = db.stock
+    .filter((s) => s.qty <= (s.min_qty ?? 10))
+    .sort((a, b) => a.qty - b.qty);
+  const goStock = alerts.length
+    ? "filter.stockStatus='alert';go(4)"
+    : "filter.stockStatus='';go(4)";
+  return `<article><div class=row><h3>Stok Perlu Perhatian</h3><button class="push link" onclick="${goStock}">Lihat semua →</button></div>${
+    alerts
+      .slice(0, 5)
+      .map((s) => {
+        const st = stockState(s);
+        return `<button class=line onclick="addRestock(${s.id})">${pic(s.pic || "/assets/images/items/kertas-a4.jpg")}<div><b>${esc(s.name)}</b><small>Sisa ${s.qty} · Min ${s.min_qty ?? 10}</small></div><span class="tag push" style="color:${st.color};background:${st.color}14">${st.label}</span></button>`;
+      })
+      .join("") || "<p>Semua stok dalam kondisi aman.</p>"
+  }</article>`;
 }
 
 function chart() {
@@ -223,7 +233,7 @@ function chart() {
 }
 
 function home() {
-  return `<section class=hero><h1>Selamat datang, Admin!</h1><p>Berikut ringkasan usaha fotokopi Anda hari ini.</p><button class=primary onclick="go(1)">${icon("plus")}Transaksi Baru</button><div class=model title="Geser untuk memutar · Klik dua kali untuk reset"><img src="/assets/images/printer.png" alt="Printer"></div></section>${stockAlertBar()}${metrics()}<div class=grid>${chart()}${list(5)}</div>`;
+  return `<section class=hero><h1>Selamat datang, Admin!</h1><p>Berikut ringkasan usaha fotokopi Anda hari ini.</p><button class=primary onclick="go(1)">${icon("plus")}Transaksi Baru</button><div class=model title="Geser untuk memutar · Klik dua kali untuk reset"><img src="/assets/images/printer.png" alt="Printer"></div></section>${metrics()}<div class=grid>${chart()}${lowStockCard()}</div>${list(5)}`;
 }
 
 const defaultPic = "/assets/images/items/fotokopi-a4.jpg";
@@ -243,7 +253,7 @@ function list(limit) {
     else if (filter.saleState === "dibatalkan")
       a = a.filter((s) => s.state === 4);
   }
-  return `<article><div class=row><h3>Riwayat Transaksi</h3>${limit ? '<button class="push link" onclick="go(2)">Lihat semua →</button>' : '<button class="primary push" onclick="go(1)">+ Transaksi</button>'}</div>${toolbar}${
+  return `<article${limit ? " class=dash-card" : ""}><div class=row><h3>Riwayat Transaksi</h3>${limit ? '<button class="push link" onclick="go(2)">Lihat semua →</button>' : '<button class="primary push" onclick="go(1)">+ Transaksi</button>'}</div>${toolbar}${
     a
       .slice(0, limit || a.length)
       .map((s) => {
@@ -725,32 +735,58 @@ function report() {
           `<div class=line>${n}<b class=push>${rp([a, b, a - b][i])}</b></div>`,
       )
       .join("") +
-    '<button onclick="backup()" style="margin-top:14px">Unduh data JSON</button></article></div>' +
+    "</article></div>" +
     `<br><article><h3>Rekap Penjualan Harian (${period} hari terakhir)</h3>${daily.map((d) => `<div class=line><span>${d.label} · <small>${d.count} transaksi</small></span><b class=push>${rp(d.total)}</b></div>`).join("")}</article>`
   );
 }
 
-function backup() {
-  let a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(db)], { type: "application/json" }),
-  );
-  a.download = "CopyFront-" + Date.now() + ".json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-}
-
 function settings() {
-  return `<article><h3>${esc(db.shop)}</h3><p>Data tersimpan di PostgreSQL. Muat ulang untuk melihat perubahan dari perangkat lain.</p><div class=row style="flex-wrap:wrap"><button onclick="renameShop()">Ubah nama toko</button><button onclick="backup()">Unduh data JSON</button><button onclick="logout()">Keluar</button></div></article>`;
+  const syncTime = new Date(lastSync).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const healthColor = dbHealth.ok ? "#098565" : "#b42318";
+  return (
+    `<article class="profile-card"><div class="profile-main"><div class="profile-avatar">AD</div><div><h2>Admin</h2><p class="profile-sub">Pengelola Toko · ${esc(db.shop)}</p><span id="dbHealth" class="tag" style="color:${healthColor};background:${healthColor}14">${esc(dbHealth.label)}</span></div></div><div class="profile-actions"><button type="button" id="syncBtn" onclick="syncData()">${icon("refresh-cw")}Sinkronkan</button><button type="button" class="danger" onclick="logout()">${icon("log-out")}Keluar</button></div></article>` +
+    '<div class="grid profile-grid">' +
+    `<article class="set-card"><div class="set-head"><h3>Info Akun & Toko</h3><p>Detail profil admin yang sedang aktif.</p></div><div class="profile-info"><div class="line"><span>Nama Toko</span><b class="push">${esc(db.shop)}</b></div><div class="line"><span>Peran Akses</span><b class="push">Admin</b></div><div class="line"><span>Penyimpanan</span><b class="push">PostgreSQL (Neon)</b></div><div class="line"><span>Sinkron terakhir</span><b class="push">Pukul ${syncTime}</b></div></div></article>` +
+    `<article class="set-card"><div class="set-head"><h3>Ringkasan Data</h3><p>Jumlah catatan yang tersimpan di database.</p></div><div class="set-counts"><div><b>${db.products.length}</b><small>Produk & Layanan</small></div><div><b>${db.stock.length}</b><small>Jenis Stok</small></div><div><b>${db.sales.length}</b><small>Transaksi</small></div><div><b>${db.restocks.length}</b><small>Riwayat Restock</small></div></div></article>` +
+    "</div>"
+  );
 }
 
-function renameShop() {
-  pop("Pengaturan", field("Nama toko", "name", db.shop), (f) =>
-    mutate("/api/shop", {
-      method: "PUT",
-      body: { name: f.name, version: db.version },
-    }),
-  );
+async function checkHealth() {
+  try {
+    const r = await fetch("/api/health", { cache: "no-store" });
+    const data = await r.json().catch(() => ({}));
+    dbHealth = {
+      ok: r.ok && data.ok !== false,
+      label: r.ok && data.ok !== false ? "PostgreSQL Terhubung" : "Terputus",
+    };
+  } catch {
+    dbHealth = { ok: false, label: "Terputus" };
+  }
+  const el = $("#dbHealth");
+  if (el) {
+    const c = dbHealth.ok ? "#098565" : "#b42318";
+    el.textContent = dbHealth.label;
+    el.style.color = c;
+    el.style.background = c + "14";
+  }
+}
+
+async function syncData() {
+  const btn = $("#syncBtn");
+  if (btn) btn.disabled = true;
+  try {
+    await refresh();
+    lastSync = Date.now();
+    await checkHealth();
+    go(8, true);
+  } catch (e) {
+    if (e.status === 401) location.reload();
+    else alert(e.message || "Gagal menyinkronkan data.");
+  }
 }
 
 boot();

@@ -1,12 +1,7 @@
 @font-face {
   font-family: Jak;
   src: url(../assets/fonts/font.woff2);
-  font-display: swap;
-}
-@font-face {
-  font-family: Instrument;
-  src: url(../assets/fonts/italic.ttf);
-  font-style: italic;
+  font-weight: 200 800;
   font-display: swap;
 }
 :root {
@@ -180,6 +175,10 @@ nav a[aria-current]:after {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  min-height: calc(100vh - 84px);
+  min-height: calc(100svh - 84px);
+  display: flex;
+  align-items: center;
   background:
     radial-gradient(
       ellipse 39% 62% at 76% 56%,
@@ -208,7 +207,6 @@ nav a[aria-current]:after {
   display: grid;
   grid-template-columns: 49% 51%;
   align-items: center;
-  min-height: clamp(550px, 44vw, 665px);
   padding: 34px 0 52px;
 }
 .copy {
@@ -246,25 +244,23 @@ nav a[aria-current]:after {
   background: #ffbd47;
 }
 h1 {
-  font-size: clamp(59px, 6.06vw, 88px);
-  font-weight: 750;
-  letter-spacing: -0.055em;
-  word-spacing: 0.06em;
-  line-height: 1.1;
-  margin: 26px 0;
+  font-size: clamp(46px, 5.4vw, 76px);
+  font-weight: 800;
+  letter-spacing: -0.042em;
+  line-height: 1.08;
+  margin: 22px 0 24px;
 }
 em {
-  font:
-    italic 1.25em/0.94 Instrument,
-    Georgia,
-    serif;
-  letter-spacing: -0.028em;
-  word-spacing: 0.035em;
+  font-style: normal;
   color: var(--teal);
 }
 .hero em,
 .end em {
   color: var(--mint);
+  background: linear-gradient(95deg, #59ecd1 0%, #7ce2ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .copy p {
   font-size: clamp(16px, 1.32vw, 19px);
@@ -363,56 +359,72 @@ em {
   color: var(--mint);
 }
 #fitur {
+  padding: clamp(72px, 7vw, 108px) 0;
+  background: #fff;
   border-bottom: 1px solid var(--line);
+}
+#fitur h2 {
+  color: var(--navy);
+  font-size: clamp(30px, 3.4vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  margin: 14px 0 38px;
 }
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 46px 0;
+  gap: 22px;
 }
 article {
+  flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
-  padding: 4px 24px;
-  border-left: 1px solid var(--line);
+  background: #fff;
+  border: 1px solid #e4edf3;
+  border-radius: 18px;
+  padding: 28px 26px 30px;
+  box-shadow: 0 10px 28px #0c26430a;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
 }
-article:first-child {
-  border: none;
-  padding-left: 0;
-}
-article:last-child {
-  padding-right: 0;
+article:hover {
+  transform: translateY(-2px);
+  border-color: #d0e1ec;
+  box-shadow: 0 14px 32px #0c264312;
 }
 article svg {
   width: 46px;
   height: 46px;
   padding: 11px;
   flex: none;
-  background: #dbf7f1;
-  color: #008678;
+  margin-bottom: 24px;
+  background: #e6f0ff;
+  color: #1964b8;
   border-radius: 13px;
 }
 article:nth-child(2) svg {
-  background: #e4f1ff;
-  color: #1668b6;
+  background: #dcf8ee;
+  color: #058c6c;
 }
 article:nth-child(3) svg {
-  background: #fff3da;
-  color: #b07511;
+  background: #fff2d1;
+  color: #b0710d;
 }
 article:nth-child(4) svg {
   background: #e7eef6;
   color: #163f6c;
 }
 h3 {
-  font-size: 17px;
-  letter-spacing: -0.035em;
-  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--navy);
+  letter-spacing: -0.025em;
+  margin-bottom: 10px;
 }
 article p {
   font-size: 14px;
   line-height: 1.65;
-  max-width: 200px;
 }
 #pratinjau {
   background: #f3f8fb;
@@ -426,11 +438,11 @@ article p {
   align-items: center;
 }
 h2 {
-  font-size: clamp(34px, 3.55vw, 53px);
-  letter-spacing: -0.048em;
-  word-spacing: 0.065em;
+  font-size: clamp(32px, 3.4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
   line-height: 1.14;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
 }
 .switch {
   display: grid;
@@ -583,25 +595,94 @@ details p {
 .end h2 {
   margin: 0;
 }
-footer .bar {
-  border-top: 1px solid #ffffff26;
-  font-size: 13px;
-  color: #c8d6e7;
+footer {
+  background: #06182e;
+  border-top: 1px solid #c4e6ff22;
+}
+.foot-grid {
+  display: grid;
+  grid-template-columns: 1.7fr repeat(3, 1fr);
+  gap: 48px;
+  padding: 60px 0 44px;
 }
 footer .logo {
   color: white;
-  font-size: 20px;
+  font-size: 22px;
 }
 footer .logo svg {
-  width: 33px;
-  height: 33px;
+  width: 36px;
+  height: 36px;
+}
+.foot-brand p {
+  color: #9ab0c8;
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 320px;
+  margin-top: 16px;
+}
+.foot-col h4 {
+  margin: 0 0 16px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #7f9bb8;
+}
+.foot-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+}
+.foot-col a {
+  color: #c8d7e8;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.15s;
+}
+.foot-col a:hover {
+  color: var(--mint);
+}
+.foot-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #c4e6ff1a;
+  padding: 22px 0 28px;
+}
+.foot-bottom p {
+  font-size: 13px;
+  color: #8aa3bf;
+}
+.foot-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #c4e6ff26;
+  color: #d7e4f2;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.foot-top svg {
+  width: 15px;
+  height: 15px;
+}
+.foot-top:hover {
+  background: #ffffff12;
+  border-color: #59ecd166;
+  color: var(--mint);
 }
 @media (max-width: 1150px) {
   .wrap {
     width: 90%;
-  }
-  .split {
-    min-height: 515px;
   }
   .btn {
     padding: 0 19px;
@@ -610,19 +691,19 @@ footer .logo svg {
     font-size: 14px;
   }
   .tiles {
-    padding: 38px 0;
+    gap: 16px;
   }
   article {
-    gap: 12px;
-    padding: 2px 17px;
+    padding: 22px 20px 24px;
   }
   article svg {
-    width: 39px;
-    height: 39px;
-    padding: 8px;
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    margin-bottom: 18px;
   }
   article p {
-    font-size: 13px;
+    font-size: 13.5px;
   }
   h3 {
     font-size: 16px;
@@ -656,17 +737,7 @@ footer .logo svg {
   }
   .tiles {
     grid-template-columns: 1fr 1fr;
-    gap: 30px;
-  }
-  article:nth-child(odd) {
-    border: 0;
-    padding-left: 0;
-  }
-  article p {
-    max-width: none;
-  }
-  .split {
-    min-height: 475px;
+    gap: 18px;
   }
   .controls {
     bottom: -9%;
@@ -680,6 +751,16 @@ footer .logo svg {
   }
   .switch button {
     flex: 1;
+  }
+  .foot-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 36px 28px;
+  }
+  .foot-brand {
+    grid-column: 1 / -1;
+  }
+  .foot-brand p {
+    max-width: 460px;
   }
 }
 @media (max-width: 780px) {
@@ -727,6 +808,8 @@ footer .logo svg {
     display: none;
   }
   .hero {
+    min-height: calc(100vh - 69px);
+    min-height: calc(100dvh - 69px);
     background:
       radial-gradient(ellipse 74% 38% at 50% 76%, #185c72 0%, transparent 100%),
       var(--navy);
@@ -736,7 +819,7 @@ footer .logo svg {
   }
   .split {
     display: block;
-    padding: 48px 0 32px;
+    padding: 40px 0 36px;
     text-align: center;
   }
   .copy .eyebrow,
@@ -783,17 +866,21 @@ footer .logo svg {
     width: 113px;
     height: 34px;
   }
+  #fitur {
+    padding: 56px 0;
+  }
+  #fitur h2 {
+    margin: 12px 0 26px;
+  }
   .tiles {
-    padding: 32px 0;
-    gap: 26px 20px;
+    gap: 14px;
   }
   article {
-    display: block;
-    padding: 0;
-    border: none;
+    padding: 20px 18px 22px;
+    border-radius: 15px;
   }
   article svg {
-    margin-bottom: 10px;
+    margin-bottom: 14px;
   }
   h3 {
     margin-bottom: 6px;
@@ -855,11 +942,23 @@ footer .logo svg {
   .end .btn {
     height: 49px;
   }
-  footer .bar {
-    font-size: 11px;
+  .foot-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 20px;
+    padding: 44px 0 32px;
   }
   footer .logo {
-    font-size: 18px;
+    font-size: 20px;
+  }
+  .foot-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px 0 26px;
+  }
+}
+@media (max-width: 560px) {
+  .tiles {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 380px) {
@@ -884,7 +983,8 @@ footer .logo svg {
   html {
     scroll-behavior: auto;
   }
-  .btn {
+  .btn,
+  article {
     transition: none;
   }
 }

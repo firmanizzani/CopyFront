@@ -181,7 +181,6 @@ test("Public landing and shop pages are organized with working local assets", as
     "/assets/images/items/amplop-putih.jpg",
     "/assets/images/items/toner-printer.jpg",
     "/assets/fonts/font.woff2",
-    "/assets/fonts/italic.ttf",
   ];
   for (const asset of new Set(refs)) {
     const r = await fetch(base + asset, { method: "HEAD" });
