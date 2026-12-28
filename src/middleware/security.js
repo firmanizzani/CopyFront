@@ -79,7 +79,7 @@ async function requireAuth(req, res, next) {
       token &&
         (
           await c.query(
-            "SELECT 1 FROM cf_sessions WHERE token_hash=$1 AND expires>now()",
+            "SELECT 1 FROM sessions WHERE token_hash=$1 AND expires>now()",
             [sessionKey(token)],
           )
         ).rowCount,

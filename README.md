@@ -1,92 +1,158 @@
-# CopyFront 1.3 · Express 5, Node.js, PostgreSQL dan Vercel
+# CopyFront
 
-Aplikasi satu toko dengan satu akses admin. Frontend HTML, CSS dan JavaScript murni berada di `public/` (`pages/`, `css/`, `js/`, `assets/`, `vendor/`). Backend Express 5 memakai REST API modular di `src/` (`app.js`, `server.js`, `middleware/`, `routes/`) dengan lapisan database di `database/` (`db.js`, `store.js`, `schema.sql`) dan entry point Vercel di `api/index.js`. Mendukung CRUD penuh (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), kategori produk + pencegahan duplikat, batas stok minimum & peringatan stok menipis/habis, pengurangan stok otomatis saat penjualan, riwayat restock + pembatalan transaksi/restock dengan pengembalian stok otomatis, serta laporan inventaris, penjualan, dan arus kas. Hanya server yang mengakses PostgreSQL melalui `pg`. Tidak ada kredensial bawaan.
+Aplikasi manajemen kasir dan inventaris untuk toko fotokopi berbasis **Express 5 REST API**, **PostgreSQL**, dan frontend **HTML, CSS, dan JavaScript murni (vanilla)** tanpa framework atau bundler.
 
-## Beranda dan akses toko
+CopyFront memiliki halaman beranda publik dengan model printer 3D interaktif serta panel admin untuk melayani transaksi kasir, memantau stok barang, mencatat restock dan pengeluaran, hingga melihat laporan penjualan dan arus kas harian.
 
-Buka `/` untuk melihat beranda tanpa login. Tombol **Coba cetak** menjalankan simulasi keluarnya lembar warna dari printer 3D. Simulasi berjalan di browser tanpa mengirim dokumen ke printer atau mencatat transaksi. Perangkat tanpa WebGL menampilkan gambar cadangan tanpa kontrol model. Putar model dengan menggeser, menekan tombol panah, atau menggunakan keyboard saat model memiliki fokus. Klik dua kali untuk mengembalikan posisi awal. Pratinjau dashboard dan kasir berasal dari gambar demo statis. Beranda tidak meminta data toko dari server.
+## Fitur Utama
 
-Tombol **Masuk** membuka `/toko.html`. Tanpa sesi aktif, halaman menampilkan formulir kata sandi. Setelah login, halaman membuka dashboard. Tautan **Beranda** pada layar login dan tombol **Keluar** di aplikasi mengarah kembali ke halaman publik.
+- **Kasir & Checkout**: Pilih layanan atau barang, atur jumlah di keranjang, hitung total dan kembalian otomatis (Tunai, QRIS, Transfer), serta cetak nota.
+- **Pengurangan Stok Otomatis**: Produk yang ditautkan ke data stok otomatis memeriksa ketersediaan dan mengurangi jumlah stok saat transaksi disimpan.
+- **Riwayat Transaksi & Pembatalan**: Cari transaksi berdasarkan nama pelanggan, filter status (`Selesai` / `Dibatalkan`), cetak ulang nota, hapus data, atau batalkan transaksi dengan pengembalian stok otomatis.
+- **Produk & Harga (CRUD)**: Tambah, lihat, ubah, dan hapus produk lengkap dengan kategori, pencarian, filter kategori, unggah foto katalog, tautan stok, serta pencegahan nama duplikat.
+- **Stok Barang & Peringatan Otomatis (CRUD)**: Pantau jumlah unit terhadap batas minimum (`min_qty`), deteksi stok menipis atau habis (banner peringatan di Dashboard dan badge di sidebar), serta filter berdasarkan kondisi stok.
+- **Riwayat Restock & Pembatalan**: Catat penambahan stok terpisah yang otomatis menambah jumlah di `Stok Barang`, lengkap dengan fitur pembatalan restock yang mengembalikan perubahan stok secara atomik.
+- **Pengeluaran Toko (CRUD)**: Catat, ubah, dan hapus pengeluaran operasional harian.
+- **Laporan & Ekspor Data**: Ringkasan inventaris, jumlah transaksi aktif/dibatalkan, total unit terjual, grafik pendapatan 7/14 hari, arus kas (pemasukan, pengeluaran, selisih bersih), rekap penjualan harian, serta ekspor arsip JSON.
+- **Keamanan**: Autentikasi sesi cookie (`HttpOnly`, `SameSite=Strict`), pembatasan percobaan login, validasi `Origin`/CSRF (`X-CopyFront`), header keamanan (CSP, `X-Frame-Options`, `nosniff`), dan kueri SQL berparameter.
 
-## Tech stack
+## Tech Stack
 
-| Bagian | Teknologi | Penggunaan |
+| Bagian | Teknologi | Keterangan |
 | --- | --- | --- |
-| Antarmuka | HTML5, CSS3, JavaScript murni | Layout responsif dengan Grid dan Flexbox, dialog, navigasi dan kasir tanpa bundler |
-| Model 3D | Three.js r128, WebGL, RoundedBoxGeometry | Adegan printer interaktif, mesh buku KayKit, cadangan PNG saat WebGL tidak aktif |
-| Aset dan desain | SVG, Lucide 0.468.0, Plus Jakarta Sans WOFF2 dan Instrument Serif Italic TTF | Ikon dan grafik SVG, font lokal, logo, gambar katalog PNG |
-| API browser | Fetch, FormData, Canvas 2D, Web Crypto, Blob, Print | Komunikasi JSON, foto produk, ID permintaan, ekspor JSON dan cetak nota |
-| Server | Node.js 24 direkomendasikan, minimal 22.9.0, Express 5.3.0, CommonJS | Rute GET dan POST, middleware JSON, sesi admin dan file statis lokal |
-| Database | Neon PostgreSQL, node-postgres (`pg` 8.23.1) | Pool koneksi, kueri berparameter, transaksi SQL dan rincian penjualan JSONB |
-| Autentikasi | Node.js `crypto`, cookie HttpOnly dan SameSite Strict, PostgreSQL | Token sesi acak, masa berlaku 8 jam, pembatasan percobaan login |
-| Hosting | Vercel Functions untuk Node.js dan file statis Vercel | `api/store.js` dan `public/` dengan konfigurasi `vercel.json` |
-| Instalasi dan tes | npm, package-lock.json, node:test, node:assert | Instalasi terkunci dan tes HTTP lokal. Pengujian browser dilakukan dengan Playwright dan Chromium saat pengembangan |
-| Edisi offline terpisah | localStorage, HTML mandiri dan aset tertanam | Data lokal di satu browser. Tidak membutuhkan Node.js atau Neon |
+| Frontend | HTML5, CSS3, JavaScript (Vanilla) | Tanpa framework UI atau bundler; halaman terpisah untuk beranda dan aplikasi toko |
+| Visual 3D & Aset | Three.js r128, Lucide Icons, Font lokal | Model printer 3D interaktif di beranda dan dashboard, ikon SVG, font WOFF2/TTF |
+| Backend | Node.js (>=22.9.0), Express 5.3.0 (CommonJS) | REST API modular (`routes/`, `middleware/`), validasi payload JSON, error handling Express 5 |
+| Database | PostgreSQL (`pg` 8.23.1) | Mendukung Neon PostgreSQL maupun PostgreSQL lokal, transaksi SQL atomik, JSONB |
+| Pengujian | `node:test`, `node:assert`, `node --check` | Cek sintaks seluruh berkas JS dan uji endpoint REST API |
+| Hosting (Opsional) | Vercel | Serverless entry point `api/index.js`, aset statis `public/`, konfigurasi `vercel.json` |
 
-## Struktur proyek online
+## Struktur Proyek
 
-| Lokasi | Isi |
-| --- | --- |
-| `public/index.html`, `public/pages/toko.html` | Halaman beranda publik dan halaman aplikasi toko |
-| `public/css/landing.css`, `public/css/toko.css` | Stylesheet halaman beranda dan halaman toko |
-| `public/js/landing.js`, `api.js`, `app.js` | Script beranda, client REST API, dan UI kasir/dashboard CRUD |
-| `public/js/3d/` (`studio.js`, `scene.js`, `book.js`, `round.js`) | Geometri dan animasi printer 3D |
-| `public/assets/images/`, `public/assets/fonts/` | Gambar katalog, pratinjau, logo, dan font lokal |
-| `public/vendor/` | Library lokal (`icons.js`, `three.min.js`) |
-| `src/app.js`, `src/server.js` | Aplikasi Express 5 utama dan server lokal (`localhost`) |
-| `src/middleware/security.js` | Security headers, proteksi CSRF/JSON dan autentikasi sesi cookie |
-| `src/routes/*.js` | Router REST API (`auth`, `shop`, `products`, `stock`, `restocks`, `expenses`, `sales`, `reports`) |
-| `database/db.js`, `database/store.js`, `database/schema.sql` | Pool koneksi PostgreSQL, operasi CRUD SQL, dan skema tabel |
-| `api/index.js` | Entry point Vercel Serverless Functions |
-| `tests/express.test.js` | Tes otomatis Express REST API dan verifikasi aset lokal |
-| `docs/LICENSES.txt` | Gabungan lisensi aset pihak ketiga |
-| `.env.example`, `package.json`, `package-lock.json`, `vercel.json` | Template konfigurasi, dependensi dan deployment |
+```text
+CopyFront/
+├── api/
+│   └── index.js                 # Entry point Vercel Serverless Functions
+├── database/
+│   ├── db.js                    # Pool koneksi PostgreSQL & helper transaksi
+│   ├── store.js                 # Operasi CRUD SQL, validasi, stok otomatis, laporan
+│   └── schema.sql               # Skema 8 tabel PostgreSQL dan data awal
+├── src/
+│   ├── app.js                   # Aplikasi Express 5 utama, router REST, static, error handler
+│   ├── server.js                # Entry point server lokal (localhost)
+│   ├── middleware/
+│   │   └── security.js          # Security headers, proteksi CSRF/JSON, autentikasi sesi
+│   └── routes/
+│       ├── auth.js              # Autentikasi login dan logout
+│       ├── shop.js              # Pengaturan nama toko
+│       ├── products.js          # CRUD produk dan harga
+│       ├── stock.js             # CRUD stok dan cek stok menipis/habis
+│       ├── restocks.js          # Riwayat, pencatatan, pembatalan, dan hapus restock
+│       ├── sales.js             # Riwayat, transaksi baru, pembatalan, dan hapus penjualan
+│       ├── expenses.js          # CRUD pengeluaran toko
+│       └── reports.js           # Ringkasan laporan inventaris dan penjualan
+├── public/
+│   ├── index.html               # Halaman beranda publik (/)
+│   ├── pages/
+│   │   └── toko.html            # Halaman login dan aplikasi toko (/pages/toko.html)
+│   ├── css/
+│   │   ├── landing.css          # Stylesheet halaman beranda
+│   │   └── toko.css             # Stylesheet aplikasi toko
+│   ├── js/
+│   │   ├── landing.js           # Interaksi halaman beranda
+│   │   ├── api.js               # Client REST API (fetch) dan sesi login
+│   │   ├── app.js               # Antarmuka dashboard, kasir, inventaris, laporan
+│   │   └── 3d/                  # Adegan dan geometri printer 3D (studio, scene, book, round)
+│   ├── vendor/                  # Library lokal (icons.js, three.min.js)
+│   └── assets/                  # Gambar (images/) dan font lokal (fonts/)
+├── docs/
+│   └── LICENSES.txt             # Gabungan lisensi aset pihak ketiga
+├── tests/
+│   └── express.test.js          # Pengujian otomatis Express REST API dan aset lokal
+├── .env.example                 # Template variabel lingkungan
+├── .gitignore                   # Daftar berkas yang diabaikan Git
+├── package.json                 # Dependensi dan skrip npm
+├── package-lock.json            # Kunci versi dependensi
+└── vercel.json                  # Konfigurasi routing dan header Vercel
+```
 
-## Memperbarui versi lama
+## Endpoint REST API
 
-Jika Anda sudah menjalankan versi sebelumnya, gunakan folder proyek baru secara utuh. Tetap gunakan DATABASE_URL dan ADMIN_PASSWORD lama. Tidak perlu mengosongkan tabel atau menjalankan migrasi. Untuk instalasi lokal jalankan ulang `npm ci` agar Express terpasang. Untuk Vercel, deploy ulang proyek.
+Seluruh endpoint selain `/api/health` dan `/api/auth/login` memerlukan sesi login aktif. Permintaan tulis (`POST`, `PUT`, `PATCH`, `DELETE`) memerlukan header `X-CopyFront: 1`.
 
-## 1. Siapkan Neon
+| Resource | Method & Endpoint | Fungsi |
+| --- | --- | --- |
+| Kesehatan | `GET /api/health` | Cek status server dan koneksi database |
+| Autentikasi | `POST /api/auth/login` | Masuk admin dan set cookie sesi |
+| Autentikasi | `POST /api/auth/logout` | Keluar dan hapus sesi aktif |
+| Toko | `GET /api/shop`, `PUT /api/shop` | Baca dan ubah nama toko |
+| Produk | `GET /api/products`, `POST /api/products` | Daftar produk (`?q=&category=&after=`) dan tambah produk |
+| Produk | `GET /api/products/:id`, `PUT /api/products/:id`, `DELETE /api/products/:id` | Detail, ubah, dan hapus produk |
+| Stok | `GET /api/stock`, `GET /api/stock/low`, `POST /api/stock` | Daftar stok (`?status=&q=`), stok menipis/habis, dan tambah barang |
+| Stok | `GET /api/stock/:id`, `PUT /api/stock/:id`, `DELETE /api/stock/:id` | Detail, ubah, dan hapus barang stok |
+| Restock | `GET /api/restocks`, `POST /api/restocks` | Riwayat restock (`?status=&after=`) dan catat restock baru |
+| Restock | `PATCH /api/restocks/:id/cancel`, `DELETE /api/restocks/:id` | Batalkan restock (kembalikan stok) dan hapus riwayat |
+| Transaksi | `GET /api/sales`, `POST /api/sales` | Riwayat transaksi (`?q=&state=&after=`) dan catat penjualan |
+| Transaksi | `GET /api/sales/:id`, `PATCH /api/sales/:id/cancel`, `DELETE /api/sales/:id` | Detail, batalkan transaksi (kembalikan stok), dan hapus transaksi |
+| Pengeluaran | `GET /api/expenses`, `POST /api/expenses` | Daftar dan tambah pengeluaran |
+| Pengeluaran | `GET /api/expenses/:id`, `PUT /api/expenses/:id`, `DELETE /api/expenses/:id` | Detail, ubah, dan hapus pengeluaran |
+| Laporan | `GET /api/reports` | Ringkasan inventaris, penjualan, unit terjual, dan arus kas |
 
-1. Buat proyek Neon dan pilih database serta branch tujuan. Untuk percobaan gunakan branch terpisah dari data usaha.
-2. Buka **SQL Editor** pada branch tersebut. Salin seluruh isi [schema.sql](schema.sql) dan jalankan. Skrip membuat tabel berawalan `cf_`, sembilan produk, serta tiga jenis stok dengan jumlah nol. Harga awal adalah contoh. Skrip boleh dijalankan ulang tanpa menggandakan katalog yang sudah diisi.
-3. Di **Connect**, pilih database dan branch yang sama. Aktifkan **Connection pooling**. Salin URL PostgreSQL lengkap termasuk parameter SSL. Simpan sebagai rahasia. Gunakan role aplikasi dengan akses hanya ke tabel dan sequence CopyFront jika tersedia.
+## Skema Database
 
-## 2. Hubungkan ke Vercel
+Skema didefinisikan pada [`database/schema.sql`](database/schema.sql) dan membuat 8 tabel PostgreSQL:
 
-1. Unggah isi folder proyek ke repositori Git. Pastikan `api/`, `database/`, `src/`, `public/`, `package.json`, `package-lock.json` dan `vercel.json` berada di direktori utama proyek. Jangan sertakan file rahasia.
-2. Pilih **Add New → Project** di Vercel dan impor repositori. Jika repositori berisi folder induk, pilih **Root Directory** yang memuat `vercel.json`.
-3. Gunakan **Framework Preset → Other**, Node.js 22 atau 24, dan instalasi npm bawaan. Tidak perlu perintah build. Direktori keluaran `public` telah diatur dalam `vercel.json`.
-4. Tambahkan kedua **Environment Variables** di bawah ke Production. Untuk Preview gunakan database dan kata sandi terpisah.
+- `shop` — profil dan nama toko.
+- `products` — katalog produk, kategori, harga, gambar, dan tautan opsional ke `stock`.
+- `stock` — jumlah stok barang dan batas minimum (`min_qty`).
+- `sales` — transaksi penjualan, rincian item (`jsonb`), status, dan catatan pembatalan.
+- `restocks` — riwayat penambahan stok, status (`selesai` / `dibatalkan`), dan alasan pembatalan.
+- `expenses` — catatan pengeluaran operasional.
+- `sessions` — token sesi admin (masa berlaku 8 jam).
+- `attempts` — pencatatan batas percobaan login (maksimal 10 kali per 10 menit).
 
-| Nama | Nilai |
-| --- | --- |
-| `DATABASE_URL` | URL koneksi pooled dari Neon, lengkap dengan parameter SSL |
-| `ADMIN_PASSWORD` | Kata sandi admin acak dan unik, minimal 16 karakter, disarankan 24 atau lebih |
+## Cara Menjalankan di Lokal (`localhost`)
 
-5. Klik **Deploy**. Setelah mengubah variabel lingkungan, lakukan deploy ulang. Jangan menaruh nilai rahasia di frontend atau repositori.
+### Prasyarat
 
-## 3. Verifikasi di situs
+- Node.js **22.9.0** atau lebih baru (disarankan Node.js 24).
+- Database PostgreSQL (bisa menggunakan **Neon PostgreSQL** atau PostgreSQL lokal).
 
-- Buka beranda, pilih **Masuk**, lalu gunakan kata sandi admin. Dashboard baru menunjukkan transaksi nol.
-- Atur nama toko di Pengaturan. Sesuaikan harga dan unggah foto sendiri melalui Produk & Harga.
-- Pada branch percobaan, pilih Fotokopi A4, masukkan 10 lembar dan periksa total Rp3.000 jika harga belum diubah. Pilih Bayar lalu Konfirmasi lunas.
-- Muat ulang dan periksa Riwayat Transaksi. Buka transaksi untuk mencetak nota, membatalkan transaksi, atau menghapus data. Uji Keluar. Untuk menghentikan seluruh sesi, ubah kata sandi di Vercel dan deploy ulang.
-- Jika tidak dapat masuk, cek kedua variabel, branch dan tabel di Neon, lalu log fungsi di Vercel. Hindari membagikan URL database di tangkapan layar.
+### Langkah-langkah
 
-## Menjalankan proyek di komputer untuk pengembangan
+1. **Siapkan database**: Jalankan seluruh isi [`database/schema.sql`](database/schema.sql) melalui SQL Editor Neon atau `psql` pada database tujuan.
+2. **Pasang dependensi**:
+   ```bash
+   npm ci
+   ```
+3. **Atur variabel lingkungan**: Salin `.env.example` menjadi `.env`, lalu isi:
+   ```env
+   DATABASE_URL=postgresql://user:password@host/copyfront?sslmode=require
+   ADMIN_PASSWORD=kata-sandi-admin-minimal-16-karakter
+   ```
+4. **Jalankan server pengembangan**:
+   ```bash
+   npm run dev
+   ```
+5. **Buka aplikasi**: Akses `http://127.0.0.1:3061` (atau `http://localhost:3061`). Klik **Masuk** dan gunakan nilai `ADMIN_PASSWORD` dari `.env`.
 
-Gunakan Node.js 24 atau 22.9 ke atas. Jalankan `npm ci` dalam folder proyek ini. Salin `.env.example` menjadi `.env.local`, isi kedua variabel dengan kredensial pengujian, lalu jalankan `npm run dev`. Buka http://127.0.0.1:3061. Perintah `npm test` memeriksa sintaks dan menjalankan lima uji HTTP Express tanpa mengubah database. Untuk menjalankan dengan variabel lingkungan yang sudah diatur di server, gunakan `npm start`. Server lokal memakai 127.0.0.1 dan port 3061 secara default, dapat diatur dengan HOST dan PORT. Server lokal juga menulis ke database yang ditunjuk oleh DATABASE_URL.
+### Pengujian Otomatis
 
-## Batas penggunaan
+```bash
+npm test
+```
 
-- Satu akses admin bersama. Sesi berlaku delapan jam. Jangan berikan akses kepada pihak yang tidak berwenang.
-- Seluruh transaksi yang dikonfirmasi dianggap lunas. Tunai, QRIS dan transfer dicatat manual. Verifikasi penerimaan pembayaran sebelum konfirmasi. Stok juga diperbarui manual.
-- Perlu koneksi internet. Muat ulang untuk melihat perubahan dari perangkat lain. Jika koneksi terputus saat menyimpan, cek riwayat sebelum membuat transaksi baru.
-- Tampilan hari mengikuti zona waktu perangkat. Gunakan zona waktu yang sama di semua perangkat. Laporan menghitung arus kas. Belum ada perhitungan laba bersih atau pajak.
-- Ditujukan untuk toko kecil. Aplikasi mengambil seluruh riwayat secara bertahap saat memuat data. Ekspor JSON melalui Pengaturan adalah arsip, belum tersedia impor otomatis. Simpan arsip dengan aman dan siapkan cadangan database di Neon.
-- Versi offline terpisah. Data browser tidak diunggah ke Neon.
+Perintah ini memeriksa sintaks seluruh berkas JavaScript backend/frontend dan menjalankan tes HTTP Express serta unit test logika CRUD tanpa mengubah database produksi.
 
-## Aset
+## Deploy ke Vercel (Opsional)
 
-[KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) oleh Kay Lousberg memberikan mesh buku CC0 yang diadaptasi. Printer dan alat tulis dibuat di Three.js untuk CopyFront dan dirilis CC0. Katalog memakai gambar contoh fotorealistis buatan AI. Seluruh lisensi font, ikon, Three.js dan KayKit digabungkan di `docs/LICENSES.txt`.
+1. Unggah repositori ke GitHub (pastikan `.env` dan `node_modules/` tidak ikut terunggah).
+2. Di Vercel, pilih **Add New → Project** dan impor repositori ini dengan **Framework Preset: Other** dan Node.js 22/24.
+3. Tambahkan Environment Variables di Vercel:
+   - `DATABASE_URL` — connection string pooled dari Neon PostgreSQL.
+   - `ADMIN_PASSWORD` — kata sandi admin unik minimal 16 karakter.
+4. Klik **Deploy**. Konfigurasi routing `/api/*` dan file statis `public/` sudah diatur otomatis di [`vercel.json`](vercel.json).
+
+## Lisensi & Atribusi Aset
+
+Mesh buku 3D diadaptasi dari [KayKit Furniture Bits](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) (CC0) oleh Kay Lousberg. Model printer dan alat tulis 3D dibuat dengan Three.js (CC0). Seluruh lisensi aset pihak ketiga (Plus Jakarta Sans, Instrument Serif, KayKit, Lucide Icons, dan Three.js) tercantum di [`docs/LICENSES.txt`](docs/LICENSES.txt).

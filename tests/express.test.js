@@ -306,6 +306,6 @@ test("Store CRUD, duplicate check, restock, and cancellation helpers work atomic
   );
   assert.deepEqual(deletedSale, { ok: true, id: 8 });
 
-  assert.ok(calls.some((c) => c.sql.includes("UPDATE cf_stock SET qty=qty+$1")));
-  assert.ok(calls.some((c) => c.sql.includes("UPDATE cf_stock SET qty=qty-$1")));
+  assert.ok(calls.some((c) => c.sql.includes("UPDATE stock SET qty=qty+$1")));
+  assert.ok(calls.some((c) => c.sql.includes("UPDATE stock SET qty=qty-$1")));
 });
