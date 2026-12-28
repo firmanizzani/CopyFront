@@ -1,0 +1,219 @@
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const app = require("../src/app");
+const store = require("../database/store");
+
+let server, base;
+
+before(async () => {
+  delete process.env.DATABASE_URL;
+  server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  base = "http://127.0.0.1:" + server.address().port;
+});
+
+after(() => server.close());
+
+const send = (pathname, method, body, extra = {}) =>
+  fetch(base + pathname, {
+    method,
+    headers: {
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      "X-CopyFront": "1",
+      ...extra,
+    },
+    ...(body !== undefined ? { body } : {}),
+  });
+
+test("Express exposes only the public frontend with security headers", async () => {
+  const r = await fetch(base + "/");
+  assert.match(await r.text(), /CopyFront/);
+  assert.equal(r.headers.get("x-powered-by"), null);
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(r.headers.get("x-frame-options"), "DENY");
+  assert.equal(r.headers.get("referrer-policy"), "no-referrer");
+  assert.match(r.headers.get("content-security-policy"), /default-src 'self'/);
+  assert.equal((await fetch(base + "/database/schema.sql")).status, 404);
+  assert.equal((await fetch(base + "/src/app.js")).status, 404);
+});
+
+test("No database configuration fails closed across REST endpoints", async () => {
+  for (const pathname of [
+    "/api/shop",
+    "/api/products",
+    "/api/stock",
+    "/api/expenses",
+    "/api/sales",
+  ]) {
+    const r = await fetch(base + pathname);
+    assert.equal(r.status, 503, pathname);
+    assert.match(r.headers.get("cache-control"), /no-store/);
+  }
+  assert.equal((await send("/api/products/1", "DELETE")).status, 503);
+  assert.equal((await send("/api/stock/1", "DELETE")).status, 503);
+  assert.equal((await send("/api/expenses/1", "DELETE")).status, 503);
+  assert.equal((await send("/api/sales/1", "DELETE")).status, 503);
+});
+
+test("Enforces REST HTTP methods with 405 and Allow headers", async () => {
+  const cases = [
+    ["/api/products", "DELETE", "GET, POST"],
+    ["/api/products/1", "POST", "GET, PUT, DELETE"],
+    ["/api/stock", "PUT", "GET, POST"],
+    ["/api/stock/1", "PATCH", "GET, PUT, DELETE"],
+    ["/api/expenses", "DELETE", "GET, POST"],
+    ["/api/expenses/1", "POST", "GET, PUT, DELETE"],
+    ["/api/sales", "DELETE", "GET, POST"],
+    ["/api/sales/1", "POST", "GET, PATCH, PUT, DELETE"],
+    ["/api/shop", "DELETE", "GET, PUT"],
+    ["/api/auth/login", "GET", "POST"],
+    ["/api/auth/logout", "GET", "POST"],
+  ];
+  for (const [pathname, method, allow] of cases) {
+    const r = await fetch(base + pathname, { method });
+    assert.equal(r.status, 405, `${method} ${pathname}`);
+    assert.equal(r.headers.get("allow"), allow, `${method} ${pathname}`);
+  }
+});
+
+test("Rejects missing headers and cross-origin write requests", async () => {
+  assert.equal(
+    (await send("/api/products", "POST", "{}", { "X-CopyFront": "" })).status,
+    403,
+  );
+  assert.equal(
+    (await send("/api/products/1", "PUT", "{}", { Origin: "https://example.org" }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await send("/api/products/1", "DELETE", undefined, { "X-CopyFront": "" }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await send("/api/stock/1", "DELETE", undefined, {
+        Origin: "https://example.org",
+      })
+    ).status,
+    403,
+  );
+});
+
+test("Parses JSON, rejects arrays, and enforces a body limit before dispatch", async () => {
+  assert.equal((await send("/api/products", "POST", "{")).status, 400);
+  assert.equal((await send("/api/products", "POST", "[]")).status, 400);
+  assert.equal(
+    (
+      await send(
+        "/api/products",
+        "POST",
+        JSON.stringify({ pic: "a".repeat(270000) }),
+      )
+    ).status,
+    413,
+  );
+  assert.equal((await send("/api/products", "POST", "{}")).status, 503);
+  assert.equal((await send("/api/auth/login", "POST", "{}")).status, 503);
+});
+
+test("Public landing and shop pages are organized with working local assets", async () => {
+  const landing = await (await fetch(base + "/")).text();
+  assert.match(landing, /href="\/pages\/toko\.html"/);
+  assert.match(landing, /class="model"/);
+  assert.doesNotMatch(landing, /api\.js|app\.js|\/api\//);
+
+  const shop = await (await fetch(base + "/pages/toko.html")).text();
+  assert.match(shop, /\/css\/toko\.css/);
+  assert.match(shop, /\/js\/api\.js/);
+  assert.match(shop, /\/js\/app\.js/);
+
+  const legacyRedirect = await fetch(base + "/toko.html", {
+    redirect: "manual",
+  });
+  assert.equal(legacyRedirect.status, 302);
+  assert.equal(legacyRedirect.headers.get("location"), "/pages/toko.html");
+
+  const refs = [
+    ...[...landing.matchAll(/(?:src|href)="(\/[^"#]+)"/g)].map((m) => m[1]),
+    ...[...shop.matchAll(/(?:src|href)="(\/[^"#]+)"/g)].map((m) => m[1]),
+    "/assets/images/Kasir-Navy.png",
+    "/assets/images/printer.png",
+    "/assets/images/products.png",
+    "/assets/fonts/font.woff2",
+    "/assets/fonts/italic.ttf",
+  ];
+  for (const asset of new Set(refs)) {
+    const r = await fetch(base + asset, { method: "HEAD" });
+    assert.equal(r.status, 200, asset);
+  }
+});
+
+test("Store CRUD helpers validate IDs, support Create/Read/Update/Delete, and report 404/409", async () => {
+  assert.equal(store.parseId("42"), 42);
+  assert.throws(() => store.parseId("0"), { httpStatus: 400 });
+  assert.throws(() => store.parseId("abc"), { httpStatus: 400 });
+
+  const calls = [];
+  const fake = (responses) => ({
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return responses.shift();
+    },
+  });
+
+  const created = await store.createProduct(
+    fake([
+      { rows: [{ id: 10, name: "Print A3", price: 3000, pic: 1, version: 1 }] },
+    ]),
+    { name: " Print A3 ", price: 3000, pic: 1 },
+  );
+  assert.equal(created.id, 10);
+
+  const deleted = await store.deleteProduct(
+    fake([{ rowCount: 1, rows: [{ id: 10 }] }]),
+    10,
+    "1",
+  );
+  assert.deepEqual(deleted, { ok: true, id: 10 });
+
+  await assert.rejects(
+    store.deleteProduct(
+      fake([{ rowCount: 0, rows: [] }, { rowCount: 1 }]),
+      10,
+      "1",
+    ),
+    { httpStatus: 409 },
+  );
+
+  await assert.rejects(
+    store.deleteStock(fake([{ rowCount: 0, rows: [] }]), 99),
+    { httpStatus: 404 },
+  );
+
+  const updatedExpense = await store.updateExpense(
+    fake([
+      { rowCount: 1, rows: [{ id: 5, name: "Tinta", total: 50000, t: 1 }] },
+    ]),
+    5,
+    { name: "Tinta", total: 50000 },
+  );
+  assert.equal(updatedExpense.total, 50000);
+
+  const deletedExpense = await store.deleteExpense(
+    fake([{ rowCount: 1, rows: [{ id: 5 }] }]),
+    5,
+  );
+  assert.deepEqual(deletedExpense, { ok: true, id: 5 });
+
+  const deletedSale = await store.deleteSale(
+    fake([{ rowCount: 1, rows: [{ id: 7 }] }]),
+    7,
+  );
+  assert.deepEqual(deletedSale, { ok: true, id: 7 });
+  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_products")));
+  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_stock")));
+  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_expenses")));
+  assert.ok(calls.some((c) => c.sql.startsWith("DELETE FROM cf_sales")));
+});

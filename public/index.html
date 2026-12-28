@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+<link rel="icon" href="/assets/images/logo.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CopyFront — Manajemen Toko Fotokopi</title>
+<meta name="description" content="Catat transaksi, pantau pesanan, dan cek pendapatan toko fotokopi Anda dengan CopyFront.">
+<link rel="stylesheet" href="/css/landing.css">
+<script defer src="/vendor/icons.js"></script>
+<script defer src="/vendor/three.min.js"></script>
+<script defer src="/js/3d/round.js"></script>
+<script defer src="/js/3d/studio.js"></script>
+<script defer src="/js/landing.js"></script>
+</head>
+<body id="atas">
+<header><div class="wrap bar">
+<a class="logo" href="#atas"><i data-lucide="layers"></i>Copy<span>Front</span></a>
+<nav id="nav"><a href="#atas">Beranda</a><a href="#fitur">Fitur</a><a href="#pratinjau">Pratinjau</a><a href="#bantuan">FAQ</a></nav>
+<a class="btn small" href="/pages/toko.html">Masuk <i data-lucide="arrow-up-right"></i></a>
+<button id="menu" aria-label="Menu navigasi" aria-expanded="false" aria-controls="nav"><i data-lucide="menu"></i></button>
+</div></header>
+<main>
+<section class="hero">
+<div class="wrap split">
+<div class="copy">
+<div class="eyebrow"><span class="inks" aria-hidden="true"><b></b><b></b><b></b></span>Manajemen toko fotokopi</div>
+<h1>Toko fotokopi,<br><em>lebih tertata.</em></h1>
+<p>Layani pelanggan di kasir, pantau antrean cetak, dan lihat pendapatan harian dalam satu aplikasi.</p>
+<div class="actions"><a class="btn" href="/pages/toko.html">Masuk ke toko <i data-lucide="arrow-right"></i></a><a class="btn ghost" href="#pratinjau"><i data-lucide="panels-top-left"></i>Lihat pratinjau</a></div>
+</div>
+<div class="stage">
+<svg class="orbit" viewBox="0 0 680 550" fill="none" aria-hidden="true">
+<g stroke="currentColor">
+<ellipse cx="343" cy="269" rx="337" ry="138" transform="rotate(-27 343 269)" stroke-dasharray="4 7"/>
+<ellipse cx="343" cy="269" rx="362" ry="176" transform="rotate(-27 343 269)" stroke-opacity=".5"/>
+</g>
+<g fill="#64e5d4"><circle cx="592" cy="76" r="4"/><circle cx="54" cy="372" r="3"/></g>
+<g stroke="currentColor" stroke-width="2"><path d="M93 115h14m-7-7v14M567 439h14m-7-7v14M616 203h10m-5-5v10"/></g>
+</svg>
+<div class="model"><img src="/assets/images/studio.png" alt="Printer 3D CopyFront dengan hasil cetak berwarna"></div>
+<div class="controls" hidden>
+<button id="left" aria-label="Putar ke kiri"><i data-lucide="chevron-left"></i></button>
+<span class="rotate"><i data-lucide="rotate-3d"></i> Putar 3D</span>
+<button id="right" aria-label="Putar ke kanan"><i data-lucide="chevron-right"></i></button>
+<button id="print" title="Simulasi cetak 3D"><i data-lucide="printer"></i><span aria-live="polite">Coba cetak</span></button>
+</div>
+</div>
+</div></section>
+<section id="fitur" aria-label="Fitur utama"><div class="wrap tiles">
+<article><i data-lucide="shopping-cart"></i><div><h3>Kasir</h3><p>Hitung total, kembalian, dan cetak nota.</p></div></article>
+<article><i data-lucide="clipboard-list"></i><div><h3>Antrean pesanan</h3><p>Pantau pesanan sampai siap diambil.</p></div></article>
+<article><i data-lucide="boxes"></i><div><h3>Stok barang</h3><p>Catat sisa kertas, toner, dan alat tulis.</p></div></article>
+<article><i data-lucide="chart-column"></i><div><h3>Laporan toko</h3><p>Cek pemasukan dan pengeluaran harian.</p></div></article>
+</div></section>
+<section id="pratinjau"><div class="wrap showcase">
+<div class="showhead">
+<div class="eyebrow">Pratinjau aplikasi</div>
+<h2>Dari transaksi ke<br><em>laporan harian.</em></h2>
+<div class="switch" role="group" aria-label="Pilih tampilan">
+<button aria-pressed="true" data-view="Dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard<small>Pantau omzet, transaksi, dan pesanan aktif dalam satu tampilan.</small></span><i data-lucide="arrow-right"></i></button>
+<button aria-pressed="false" data-view="Kasir"><i data-lucide="shopping-cart"></i><span>Kasir<small>Pilih layanan, atur jumlah lembar, lalu catat pembayaran.</small></span><i data-lucide="arrow-right"></i></button>
+</div>
+</div>
+<div class="sample">
+<button id="zoom" aria-label="Perbesar contoh tampilan"><img width="1360" height="920" id="screen" src="/assets/images/Dashboard-Navy.png" loading="lazy" alt="Contoh dashboard dengan grafik dan antrean"><i data-lucide="expand"></i></button>
+<p>Data contoh · Pilih gambar untuk memperbesar</p>
+</div>
+</div></section>
+<section class="wrap faq" id="bantuan"><div><div class="eyebrow">FAQ</div><h2>Pertanyaan <em>umum</em></h2></div><div>
+<details><summary>Bagaimana cara masuk ke toko?</summary><p>Pilih Masuk dan gunakan kata sandi admin yang ditetapkan saat menyiapkan server toko. Hanya pengelola yang memiliki akses ke data transaksi.</p></details>
+<details><summary>Apakah CopyFront bisa dibuka di HP?</summary><p>Ya. Buka alamat toko di browser HP, tablet, atau komputer. Muat ulang halaman untuk melihat perubahan dari perangkat lain.</p></details>
+<details><summary>Apakah pembayaran QRIS otomatis terverifikasi?</summary><p>Kasir perlu memastikan dana sudah diterima sebelum mencatat pembayaran QRIS atau transfer sebagai lunas.</p></details>
+</div></section>
+</main>
+<section class="end"><div class="wrap"><h2>Siap buka <em>toko?</em></h2><a class="btn" href="/pages/toko.html">Masuk ke toko <i data-lucide="arrow-right"></i></a></div></section>
+<footer><div class="wrap bar"><a class="logo" href="#atas"><i data-lucide="layers"></i>Copy<span>Front</span></a><a href="#atas">Kembali ke atas ↑</a></div></footer>
+<dialog><button aria-label="Tutup pratinjau"><i data-lucide="x"></i></button><div><img alt=""></div></dialog>
+</body></html>
